@@ -192,13 +192,23 @@ Additional utility tables:
   3. **`unconfigured` (Missing Keys, Bypass Disabled):** When Clerk keys are absent and `ALLOW_TEST_AUTH_BYPASS` is not `"true"`, middleware passes through without crashing while `getCurrentUser()` returns `null` so protected API handlers fail closed (`401 Unauthorized`).
 - **Health & Readiness Endpoint (`GET /api/health`):** Forces dynamic execution, runs `SELECT 1` against the active libSQL/Turso client via `checkDbHealth()`, and returns HTTP `200` with `{ status: "ok", db: "turso" | "sqlite", authMode, llmProvider, timestamp }` (or HTTP `500` on database connectivity failure).
 
-### 3.6 Curriculum & Mastery Gate (`src/content/`)
-- 8 progressive levels (`level-1.ts` .. `level-8.ts`), **25 interactive multi-step lessons** (starting with Castling and En Passant in Level 1), and **80+ curated tactical & endgame puzzles**.
-- **Mastery Gate per Level:**
-  - Complete all interactive lessons in the level
-  - >= 75% solve accuracy across >= 8 level puzzles
-  - **Win** at least 1 sparring game against that level's bot
-- Every completed sparring, free-play, or imported game transitions into `/games/[id]` for full move-by-move review, improvement takeaways, and 1-click curriculum recommendations.
+### 3.6 Curriculum, Mastery Gate & Learning APIs (`src/content/`, `src/db/seed.ts`, `src/lib/curriculum-progress.ts`)
+- **Pure Content Definitions (`src/content/`):** Zod-validated schemas (`types.ts`) and 8 progressive levels (`level-1.ts` .. `level-8.ts`) containing **25 interactive multi-step lessons** (starting with **Lesson 1: Mastering Castling** and **Lesson 2: En Passant & Special Pawn Tactics**) and **80 curated tactical & endgame puzzles**.
+- **Stockfish 19 Curriculum Auditor (`scripts/verify-puzzles.ts`, `pnpm verify:puzzles`):** Runs Stockfish 19 lite-single (`MultiPV=2`, depth 12) in Node over every puzzle and `find_best` lesson step, failing CI if any position is illegal, suboptimal, or cooked (ambiguous top-2 gap).
+- **Idempotent Database Seed (`src/db/seed.ts`, `pnpm db:seed`):** Upserts all 8 levels, 25 lessons, and 80 puzzles into Turso/libSQL via `onConflictDoUpdate` without disturbing learner progress or games. `ensureCurriculumSeeded()` also guarantees automatic bootstrapping on empty databases.
+- **Mastery Gate Service (`src/lib/curriculum-progress.ts`):**
+  - Level 1 is unlocked by default; Level `N` unlocks when `user.unlockAllLevels === true` or Level `N - 1` satisfies all 3 Mastery Gate criteria:
+    1. All interactive lessons in the level completed
+    2. >= 75% mastery across >= 8 attempted level puzzles
+    3. **Win** at least 1 sparring game (`mode = "sparring"`, `result = "win"`) against that level's bot (losses and draws do not satisfy the gate)
+- **Shipped Curriculum & Progress API Routes:**
+  - `GET /api/levels` — 8-level overview with Mastery Gate checklists and aggregate stats
+  - `GET /api/levels/[slug]` — Level detail, ordered lessons with step progress, and next-level unlock state
+  - `POST /api/lessons/[lessonId]/progress` — Persists step index, completion state, and gentle Elo progression
+  - `GET /api/puzzles?levelId=&mode=` — SM-2 prioritized puzzle queue (due reviews -> failed -> unseen -> upcoming)
+  - `POST /api/puzzles/[puzzleId]/attempt` — Computes SM-2 next interval/ease factor, updates Elo, and returns updated level mastery progress
+  - `GET /api/profile` & `PATCH /api/profile` — Live learner Elo/due counts and `unlockAllLevels` toggle
+- **Interactive Study Pages:** `/` (Roadmap), `/levels/[slug]` (Level Hub), `/levels/[slug]/lessons/[lessonSlug]` (`LessonStudio`), `/puzzles` & `/levels/[slug]/puzzles` (`PuzzleTrainer`). Every completed sparring, free-play, or imported game will transition into `/games/[id]` for full move-by-move review, improvement takeaways, and 1-click curriculum recommendations.
 
 ## 4. Cloud Software Factory & Verification Architecture
 
@@ -213,6 +223,6 @@ flowchart TD
     E2E -->|"All Green"| Merge["PR Ready for Codex Review & Merge"]
 ```
 
-- **`.github/workflows/ci.yml`:** Runs `verify-fast` and `build-and-e2e` on every push and PR, creating `.tmp/` before pushing the Drizzle schema to ephemeral libSQL and uploading Playwright traces and screenshots on failure.
+- **`.github/workflows/ci.yml`:** Runs `verify-fast` (ESLint + `tsc --noEmit` + Vitest + `pnpm verify:puzzles`) and `build-and-e2e` on every push and PR, creating `.tmp/` before running `pnpm db:push && pnpm db:seed` against ephemeral libSQL and uploading Playwright traces and screenshots on failure.
 - **`.devcontainer/devcontainer.json`:** Provides a reproducible cloud container with Node, pnpm, and Playwright Chromium dependencies pre-installed.
 - *(Planned in LLM Coach PR)* **`.github/workflows/coach-eval.yml`:** Runs `pnpm verify:coach` on demand against a live LLM API key.
