@@ -309,7 +309,7 @@ export const LEVEL_8: LevelDef = {
       solutionMoves: ["c2c7"],
       rating: 1620,
       motifs: ["deflection", "calculation"],
-      explanation: "Qxc7! Black cannot recapture Qxc7 because 2. Rd8+ Rxd8 3. Rxd8# wins!",
+      explanation: "1. Qxc7! Black cannot recapture 1... Rxc7 because 2. Rd8+ Rc8 3. Rxc8# is checkmate!",
       goal: "win",
     },
     {
