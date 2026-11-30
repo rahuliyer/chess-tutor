@@ -30,5 +30,11 @@ export async function GET(request: Request) {
 
   const mode = modeParam === "level" ? "level" : "due";
   const queue = await getPuzzleQueue(db, user, { levelId, mode });
+  if (queue.locked) {
+    return NextResponse.json(
+      { error: "Level is locked. Master the previous level or enable Unlock All Levels." },
+      { status: 403 }
+    );
+  }
   return NextResponse.json(queue);
 }

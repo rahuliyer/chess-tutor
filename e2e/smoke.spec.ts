@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", () => {
-  test("renders live roadmap, Castling lesson with Chessground, and SM-2 puzzle trainer cleanly across all viewports", async ({
+  test("renders live roadmap, Castling lesson with above-the-fold controls, locked-level guards, and SM-2 puzzle trainer cleanly across all viewports", async ({
     page,
     request,
   }, testInfo) => {
@@ -19,7 +19,7 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
       }
     });
 
-    // 1. Health check & Curriculum API check
+    // 1. Health check, Curriculum API check, and Locked Level 2 guard
     const healthRes = await request.get("/api/health");
     expect(healthRes.status()).toBe(200);
     const health = await healthRes.json();
@@ -29,6 +29,9 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
     expect(levelsRes.status()).toBe(200);
     const levelsData = await levelsRes.json();
     expect(levelsData.levels).toHaveLength(8);
+
+    const lockedPuzzleRes = await request.get("/api/puzzles?levelId=2");
+    expect(lockedPuzzleRes.status()).toBe(403);
 
     // 2. Live 8-Level Roadmap
     await page.goto("/");
@@ -50,7 +53,7 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
       page.getByTestId("lesson-link-en-passant-and-pawn-rules")
     ).toBeVisible();
 
-    // 4. Interactive Lesson Studio (Castling) + Chessground + Touch Lock + Step Persistence
+    // 4. Interactive Lesson Studio (Castling) + Chessground + Above-the-Fold Controls
     await page.getByTestId("lesson-link-mastering-castling").click();
     await expect(page).toHaveURL(/\/lessons\/mastering-castling$/);
 
@@ -68,6 +71,26 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
     );
     expect(lessonOverflow).toBe(false);
 
+    // Verify board AND primary lesson controls fit above the fold without scrolling
+    const isPortraitTouchLayout =
+      testInfo.project.name === "phone-portrait" ||
+      testInfo.project.name === "ipad-portrait";
+    const viewportHeight = page.viewportSize()!.height;
+    const bottomClearance = isPortraitTouchLayout ? 60 : 0;
+
+    const boardBox = await boardContainer.boundingBox();
+    const controlsBox = await page
+      .getByTestId("lesson-primary-controls")
+      .boundingBox();
+    expect(boardBox).not.toBeNull();
+    expect(controlsBox).not.toBeNull();
+    expect(boardBox!.y + boardBox!.height).toBeLessThanOrEqual(
+      viewportHeight - bottomClearance
+    );
+    expect(controlsBox!.y + controlsBox!.height).toBeLessThanOrEqual(
+      viewportHeight - bottomClearance
+    );
+
     // If on Step 1 (Concept), advance to Step 2 and verify reload preserves progress
     const stepCounter = await page.getByTestId("lesson-step-counter").innerText();
     if (stepCounter.includes("Step 1")) {
@@ -80,11 +103,7 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
     await page.reload();
     await expect(page.getByTestId("chess-board-container")).toBeVisible();
 
-    // 5. Device-appropriate Navigation to Puzzles & SM-2 Hint/Attempt flow
-    const isPortraitTouchLayout =
-      testInfo.project.name === "phone-portrait" ||
-      testInfo.project.name === "ipad-portrait";
-
+    // 5. Device-appropriate Navigation to Puzzles & Above-the-Fold Hint Controls
     const mobileNav = page.getByRole("navigation", {
       name: "Mobile Navigation",
     });
@@ -111,8 +130,14 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
     );
     expect(puzzleOverflow).toBe(false);
 
-    // Exercise 3-tier Socratic hint progression
     const hintBtn = page.getByTestId("puzzle-hint-button");
+    const puzzleHintBox = await hintBtn.boundingBox();
+    expect(puzzleHintBox).not.toBeNull();
+    expect(puzzleHintBox!.y + puzzleHintBox!.height).toBeLessThanOrEqual(
+      viewportHeight - bottomClearance
+    );
+
+    // Exercise 3-tier Socratic hint progression
     await hintBtn.click();
     await expect(page.getByTestId("puzzle-feedback")).toContainText("Hint 1");
     await hintBtn.click();

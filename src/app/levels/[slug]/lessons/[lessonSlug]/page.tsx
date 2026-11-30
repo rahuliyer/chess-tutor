@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LockedLevelNotice } from "@/components/curriculum/LockedLevelNotice";
 import { LessonStudio } from "@/components/lessons/LessonStudio";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -35,6 +36,15 @@ export default async function LessonPage({
   const detail = await getLessonDetail(db, user, slug, lessonSlug);
   if (!detail) {
     notFound();
+  }
+
+  if (!detail.level.unlocked) {
+    return (
+      <LockedLevelNotice
+        levelOrderIndex={detail.level.orderIndex}
+        levelTitle={detail.level.title}
+      />
+    );
   }
 
   return (

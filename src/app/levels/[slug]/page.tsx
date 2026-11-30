@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LockedLevelNotice } from "@/components/curriculum/LockedLevelNotice";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getLevelDetail } from "@/lib/curriculum-progress";
@@ -48,6 +49,14 @@ export default async function LevelHubPage({
   }
 
   const { level, lessons, nextLevel } = detail;
+  if (!level.unlocked) {
+    return (
+      <LockedLevelNotice
+        levelOrderIndex={level.orderIndex}
+        levelTitle={level.title}
+      />
+    );
+  }
   const accuracyPct = Math.round(level.puzzleAccuracy * 100);
 
   return (

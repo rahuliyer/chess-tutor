@@ -373,6 +373,12 @@ export async function recordLessonProgress(
     return null;
   }
 
+  const preOverview = await getLevelsOverview(db, user);
+  const targetLevel = preOverview.levels.find((l) => l.id === lessonRow.levelId);
+  if (!targetLevel?.unlocked) {
+    return { locked: true as const };
+  }
+
   const steps = JSON.parse(lessonRow.stepsJson) as LessonStep[];
   const clampedStep = Math.max(
     0,
@@ -446,6 +452,7 @@ export async function recordLessonProgress(
   const levelProgress = overview.levels.find((l) => l.id === lessonRow.levelId);
 
   return {
+    locked: false as const,
     lessonId,
     status: nextStatus,
     currentStepIndex: Math.max(clampedStep, existing?.currentStepIndex ?? 0),
@@ -460,6 +467,7 @@ export async function getPuzzleQueue(
   options: { levelId?: number; mode?: "due" | "level" } = {},
   now = new Date()
 ): Promise<{
+  locked?: boolean;
   puzzles: PuzzleQueueItem[];
   dueCount: number;
   levelProgress?: LevelProgressSummary;
@@ -468,6 +476,15 @@ export async function getPuzzleQueue(
   const unlockedIds = overview.levels
     .filter((l) => l.unlocked)
     .map((l) => l.id);
+
+  if (options.levelId !== undefined && !unlockedIds.includes(options.levelId)) {
+    return {
+      locked: true,
+      puzzles: [],
+      dueCount: 0,
+      levelProgress: overview.levels.find((l) => l.id === options.levelId),
+    };
+  }
 
   const targetLevelIds =
     options.levelId !== undefined
@@ -540,6 +557,7 @@ export async function getPuzzleQueue(
       : undefined;
 
   return {
+    locked: false,
     puzzles: items,
     dueCount,
     levelProgress,
@@ -562,6 +580,12 @@ export async function recordPuzzleAttempt(
     .limit(1);
 
   if (!puzzleRow) return null;
+
+  const preOverview = await getLevelsOverview(db, user, now);
+  const targetLevel = preOverview.levels.find((l) => l.id === puzzleRow.levelId);
+  if (!targetLevel?.unlocked) {
+    return { locked: true as const };
+  }
 
   const [existing] = await db
     .select()
@@ -643,6 +667,7 @@ export async function recordPuzzleAttempt(
   );
 
   return {
+    locked: false as const,
     puzzleId,
     quality,
     srs: {

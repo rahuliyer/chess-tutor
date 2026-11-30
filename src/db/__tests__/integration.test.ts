@@ -61,6 +61,22 @@ describe("Curriculum seed, SM-2 puzzle persistence & Mastery Gate integration", 
       expect(overview.levels[0].unlocked).toBe(true);
       expect(overview.levels[1].unlocked).toBe(false);
 
+      // Locked Level 2 content & progress endpoints must reject access
+      const lockedQueue = await getPuzzleQueue(db, user, { levelId: 2 });
+      expect(lockedQueue.locked).toBe(true);
+      expect(lockedQueue.puzzles).toEqual([]);
+      const lockedLessonRes = await recordLessonProgress(
+        db,
+        user,
+        "l2-center-control",
+        { currentStepIndex: 1, completed: true }
+      );
+      expect(lockedLessonRes).toEqual({ locked: true });
+      const lockedAttemptRes = await recordPuzzleAttempt(db, user, "p2-1", {
+        solved: true,
+      });
+      expect(lockedAttemptRes).toEqual({ locked: true });
+
       // Complete all 4 lessons in Level 1 (Castling, En Passant, Hanging Pieces, CCT)
       const level1Detail = await getLevelDetail(
         db,
@@ -77,7 +93,7 @@ describe("Curriculum seed, SM-2 puzzle persistence & Mastery Gate integration", 
           currentStepIndex: lesson.steps.length - 1,
           completed: true,
         });
-        expect(res?.status).toBe("completed");
+        expect(res && !res.locked ? res.status : null).toBe("completed");
       }
 
       // Attempt 8 Level 1 puzzles: 7 solved (87.5% >= 75%), 1 failed
@@ -92,12 +108,15 @@ describe("Curriculum seed, SM-2 puzzle persistence & Mastery Gate integration", 
           wrongMoves: solved ? 0 : 1,
         });
         expect(attempt).not.toBeNull();
-        if (solved) {
-          expect(attempt!.srs.repetitions).toBe(1);
-          expect(attempt!.srs.intervalDays).toBe(1);
-        } else {
-          expect(attempt!.srs.repetitions).toBe(0);
-          expect(attempt!.srs.intervalDays).toBe(1);
+        expect(attempt && !attempt.locked).toBe(true);
+        if (attempt && !attempt.locked) {
+          if (solved) {
+            expect(attempt.srs.repetitions).toBe(1);
+            expect(attempt.srs.intervalDays).toBe(1);
+          } else {
+            expect(attempt.srs.repetitions).toBe(0);
+            expect(attempt.srs.intervalDays).toBe(1);
+          }
         }
       }
 

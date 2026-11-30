@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LockedLevelNotice } from "@/components/curriculum/LockedLevelNotice";
 import { PuzzleTrainer } from "@/components/puzzles/PuzzleTrainer";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -36,6 +37,15 @@ export default async function LevelPuzzlesPage({
   const activeLevel = overview.levels.find((l) => l.slug === slug);
   if (!activeLevel) {
     notFound();
+  }
+
+  if (!activeLevel.unlocked) {
+    return (
+      <LockedLevelNotice
+        levelOrderIndex={activeLevel.orderIndex}
+        levelTitle={activeLevel.title}
+      />
+    );
   }
 
   const queue = await getPuzzleQueue(db, user, {

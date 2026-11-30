@@ -425,8 +425,8 @@ export function PuzzleTrainer({
       </div>
 
       {/* Responsive Split Layout: Mobile Stacked / iPad Landscape & Desktop 2-Col */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,540px)_1fr] lg:items-start lg:gap-6">
-        <div className="mx-auto w-full max-w-[440px] sm:max-w-[520px] lg:max-w-none">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,540px)_1fr] lg:items-start lg:gap-6">
+        <div className="mx-auto w-full max-w-[min(100%,40dvh)] sm:max-w-[min(100%,48dvh)] lg:max-w-none">
           <ChessBoard
             fen={boardFen}
             orientation={orientation}
@@ -440,7 +440,7 @@ export function PuzzleTrainer({
           />
         </div>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5">
+        <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:gap-3 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-white">
               <span
@@ -472,10 +472,64 @@ export function PuzzleTrainer({
 
           <h1
             data-testid="puzzle-title"
-            className="text-lg font-bold leading-snug text-white sm:text-xl"
+            className="text-base font-bold leading-snug text-white sm:text-xl"
           >
             {puzzle.title}
           </h1>
+
+          {/* Above-the-Fold Touch Controls (>= 44px) */}
+          <div className="flex flex-wrap items-center gap-2">
+            {status === "solving" ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="puzzle-hint-button"
+                  onClick={handleHint}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+                >
+                  <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {hintTier === 0
+                      ? "Hint (1/3)"
+                      : hintTier === 1
+                        ? "Piece Hint (2/3)"
+                        : "Show Arrow (3/3)"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="puzzle-reveal-button"
+                  onClick={handleRevealSolution}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <span>Reveal Solution</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => loadPuzzleAt(index)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>Retry</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="puzzle-next-button"
+                  onClick={() => loadPuzzleAt((index + 1) % queue.length)}
+                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 active:scale-[0.98]"
+                >
+                  <span>Next Puzzle</span>
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
 
           <p className="text-sm text-slate-300">
             Find the winning move for {orientation}.{" "}
@@ -537,60 +591,6 @@ export function PuzzleTrainer({
               </span>
             </div>
           )}
-
-          {/* Touch Controls (>= 44px) */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {status === "solving" ? (
-              <>
-                <button
-                  type="button"
-                  data-testid="puzzle-hint-button"
-                  onClick={handleHint}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
-                >
-                  <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {hintTier === 0
-                      ? "Hint (1/3)"
-                      : hintTier === 1
-                        ? "Piece Hint (2/3)"
-                        : "Show Arrow (3/3)"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="puzzle-reveal-button"
-                  onClick={handleRevealSolution}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 text-xs font-semibold text-slate-300 hover:bg-slate-700"
-                >
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                  <span>Reveal Solution</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => loadPuzzleAt(index)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-                >
-                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                  <span>Retry</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="puzzle-next-button"
-                  onClick={() => loadPuzzleAt((index + 1) % queue.length)}
-                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 active:scale-[0.98]"
-                >
-                  <span>Next Puzzle</span>
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </>
-            )}
-          </div>
         </section>
       </div>
     </div>

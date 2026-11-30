@@ -20,6 +20,12 @@ export async function GET(
   if (!detail) {
     return NextResponse.json({ error: "Level not found" }, { status: 404 });
   }
+  if (!detail.level.unlocked) {
+    return NextResponse.json(
+      { error: "Level is locked. Master the previous level or enable Unlock All Levels." },
+      { status: 403 }
+    );
+  }
 
   return NextResponse.json(detail);
 }

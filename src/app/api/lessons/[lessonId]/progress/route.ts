@@ -39,6 +39,12 @@ export async function POST(
   if (!result) {
     return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
   }
+  if (result.locked) {
+    return NextResponse.json(
+      { error: "Level is locked. Master the previous level or enable Unlock All Levels." },
+      { status: 403 }
+    );
+  }
 
   return NextResponse.json(result);
 }
