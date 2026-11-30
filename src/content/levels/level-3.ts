@@ -86,16 +86,16 @@ export const LEVEL_3: LevelDef = {
           type: "find_best",
           title: "The Pawn Fork",
           instruction:
-            "Even a humble pawn can fork two minor pieces! Push one pawn to attack both Black's knight and bishop at the same time.",
-          fen: "4k3/ppp2ppp/8/2n1b3/3P4/8/PPP2PPP/4K3 w - - 0 1",
+            "Even a humble pawn can fork two pieces! Push your d3 pawn forward to attack both Black's c5 rook and e5 knight at the same time.",
+          fen: "4k3/ppp2ppp/8/2r1n3/8/2PP4/PP3PPP/4K3 w - - 0 1",
           orientation: "white",
-          expectedMoves: ["d4c5", "d4e5"],
+          expectedMoves: ["d3d4"],
           wrongMoveHint:
-            "Wait — a pawn on d4 can already capture! Look at the next puzzle for a push fork.",
+            "Push your d3 pawn one square to d4 — it is protected by c3 and forks Black's rook on c5 and knight on e5!",
           successMessage:
-            "Great capture! In real games, keep an eye out for pawn advances that attack two pieces at once.",
+            "Textbook pawn fork! d4! attacks both Black's rook and knight at once, winning material cleanly.",
           explanation:
-            "Pawns are worth only 1 point, so a pawn fork almost always guarantees a clean gain of material.",
+            "Pawns are worth only 1 point, so a protected pawn push that forks two enemy pieces almost always guarantees a clean gain of material.",
         },
       ],
     },

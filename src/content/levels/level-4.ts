@@ -78,16 +78,16 @@ export const LEVEL_4: LevelDef = {
           type: "find_best",
           title: "Exploit an Overloaded Queen",
           instruction:
-            "Black's queen on d7 must guard BOTH the rook on e8 and the back rank. Capture the rook on e8 with your rook!",
-          fen: "4r1k1/3q1ppp/8/8/8/8/5PPP/3QR1K1 w - - 0 1",
+            "Black's queen on d7 is overloaded guarding BOTH the e8 rook and the d5 knight. Note that 1. Qxd5?? blunders back-rank mate after 1... Qxd5 2. Rxd5 Rxe1#! Play the move that overloads Black's queen first.",
+          fen: "4r1k1/3q1ppp/8/3n4/8/8/3Q1PPP/3RR1K1 w - - 0 1",
           orientation: "white",
           expectedMoves: ["e1e8"],
           wrongMoveHint:
-            "Play Rxe8+! If Black's queen recaptures Qxe8, Wait — if Qxe8 then d7 is vacated; here Black's queen is pinned or loses the queen!",
+            "Play Rxe8+! Black is forced to recapture with Qxe8, dragging the queen away from defending the d5 knight!",
           successMessage:
-            "Awesome! Rxe8+ forces Qxe8, and Wait — check with Stockfish on overload!",
+            "Brilliant! 1. Rxe8+! forces 1... Qxe8, leaving Black's d5 knight completely undefended for 2. Qxd5!",
           explanation:
-            "An overloaded piece cannot perform two defensive tasks on the same turn.",
+            "An overloaded piece cannot defend two targets at once — forcing it to recapture on e8 abandons d5.",
         },
       ],
     },

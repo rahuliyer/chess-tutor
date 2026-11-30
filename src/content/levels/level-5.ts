@@ -146,16 +146,16 @@ export const LEVEL_5: LevelDef = {
           type: "find_best",
           title: "Step Inside the Square to Save the Draw",
           instruction:
-            "White threatens to promote their a-pawn. Step inside the pawn's square with your Black king to catch it in time!",
-          fen: "8/8/8/P4k2/8/8/8/6K1 b - - 0 1",
+            "White's a5 pawn has a 4x4 square from a5-d5-d8-a8. Your Black king on e5 is just outside it — step directly into the square to catch the pawn in time!",
+          fen: "8/8/8/P3k3/8/8/8/6K1 b - - 0 1",
           orientation: "black",
-          expectedMoves: ["f5e6", "f5f6", "f5e5"],
+          expectedMoves: ["e5d6", "e5d5"],
           wrongMoveHint:
-            "The a5 pawn's square reaches the d-file after a6 — walk toward e6/f6 immediately!",
+            "Step onto the d-file (Kd6 or Kd5) to enter the a5-d5-d8-a8 square immediately!",
           successMessage:
-            "Saved! Stepping into the square catches the a-pawn before it queens.",
+            "Saved! Stepping into the square (1... Kd6 2. a6 Kc6 3. a7 Kb7) catches the a-pawn cleanly for a draw.",
           explanation:
-            "Kings move diagonally as fast as orthogonally — always use diagonal king steps to race back toward a passed pawn.",
+            "Kings move diagonally as fast as orthogonally — stepping into the d-file enters the pawn's square just in time.",
         },
       ],
     },
