@@ -50,14 +50,19 @@ Phones and iPads are the primary target form factors (desktop is supported clean
 ## 3. Core Subsystems
 
 ### 3.1 Board UI & Chess Rules (`src/components/board/`, `src/lib/chess/`)
-- **Board Engine:** Lichess `@lichess-org/chessground` wrapped in `ChessBoard.tsx` with local `cburnett` SVG piece sprites (`public/pieces/cburnett/`).
-- **Tutoring Overlays:** Coach hints/threats use `drawable.autoShapes`; move-quality badges (`!!`, `!`, `?!`, `?`, `??`) render via a synchronized React overlay layer; adaptive `EvalBar.tsx` switches between horizontal (phone/iPad portrait) and vertical (iPad landscape/desktop).
-- **Rules Ground Truth:** `chess.js` executes identically client-side and server-side for move legality, SAN/UCI conversion, FEN parsing, and PGN import.
+- **Board Engine:** Lichess `@lichess-org/chessground` wrapped in `ChessBoard.tsx` using the package's bundled `cburnett` SVG CSS (`chessground.cburnett.css`) plus custom Slate, Tournament Green, and Warm Walnut palettes (`board-themes.css`).
+- **Tutoring Overlays:** Coach hints/threats render via `drawable.autoShapes`; a touch-friendly **Draw Arrows** overlay mode lets Phone/iPad users draw calculation arrows without right-click; a touch-friendly `Promote Pawn` dialog handles promotions; move-quality badges (`★`, `!`, `?!`, `?`, `??`) render via a synchronized React overlay layer; adaptive `EvalBar.tsx` switches between horizontal (Phone/iPad Portrait) and vertical (iPad Landscape/Desktop).
+- **Rules & Deterministic Chess Logic (`src/lib/chess/`):**
+  - `position-facts.ts`: Extracts material balance, hanging/outnumbered pieces, castling rights, en passant moves, legal checks/captures, king safety, opening-principles checklist, UCI-to-SAN PV formatting, and tactical motif tags using `chess.js`.
+  - `eval-utils.ts`: Lichess win-probability scaling, move classification (`best`/`excellent`/`good`/`inaccuracy`/`mistake`/`blunder`), accuracy %, and ACPL.
+  - `srs.ts`: Pure SM-2 spaced repetition scheduler (`calculateNextReview`, `puzzleOutcomeToSrsQuality`).
+  - `coach-validator.ts`: Deterministic SAN move and numbered variation post-checker verifying LLM move citations against `chess.js`.
 
-### 3.2 Stockfish WASM Engine (`src/lib/engine/`, `public/stockfish/`)
-- **Browser Worker (`stockfish-client.ts`):** Runs single-threaded Stockfish lite WASM inside a Web Worker (no `SharedArrayBuffer` / COOP-COEP constraints), with request-ID cancellation and MultiPV evaluation.
-- **Elo Calibration (`getCalibratedBotMove`):** Combines UCI `UCI_LimitStrength` + `UCI_Elo` (and controlled MultiPV candidate sampling for lower levels) so 700–1600 Elo bots play natural, human-like games.
-- **Node Engine Runner (`stockfish-node.ts`):** Runs Stockfish in Node for deterministic engine tests and `scripts/verify-puzzles.ts`.
+### 3.2 Stockfish WASM Engine (`src/lib/engine/`, `scripts/copy-assets.ts`)
+- **Asset Copy Pipeline (`scripts/copy-assets.ts`):** Copies `stockfish-19-lite-single.js` and `stockfish-19-lite-single.wasm` (~1.8 MB total, zero `SharedArrayBuffer` / COOP-COEP requirements) from `node_modules/stockfish/bin/` to `public/stockfish/` automatically on `predev` and `prebuild`.
+- **UCI Parser (`uci-parser.ts`):** Pure parser for `info depth ... multipv ... score cp/mate ... pv ...` and `bestmove ...`, normalizing scores to White's perspective.
+- **Browser Worker (`stockfish-client.ts`):** Runs `stockfish-19-lite-single.js` in a dedicated Web Worker with incrementing request-ID cancellation, `evaluatePosition`, `analyzeFullGame`, and `getCalibratedBotMove` (using UCI `UCI_LimitStrength` + `UCI_Elo` for `>= 1320` Elo and calibrated MultiPV candidate sampling for `600–1319` Elo below Stockfish's native `UCI_Elo` floor).
+- **Node Engine Runner (`stockfish-node.ts`):** Spawns Stockfish 19 lite-single via `child_process.spawn` for deterministic CI unit tests and the puzzle optimality auditor.
 
 ### 3.3 Grounded Hybrid LLM Coaching Pipeline (`src/lib/coach/`, `src/app/api/coach/`)
 
