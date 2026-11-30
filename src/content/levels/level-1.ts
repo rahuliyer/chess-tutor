@@ -105,7 +105,7 @@ export const LEVEL_1: LevelDef = {
           title: "The Castling Legality Rules",
           instruction:
             "Look at Black's bishop on a6 cutting across the a6-f1 diagonal. Why is kingside castling (O-O) ILLEGAL for White here?",
-          fen: "r3k2r/ppp2ppp/b1n2n2/3pp3/8/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 0 9",
+          fen: "r3k2r/ppp2ppp/b1n2n2/3pp3/3P4/2N1BN2/PPPQ1PPP/R3K2R w KQkq - 0 9",
           orientation: "white",
           arrows: [{ orig: "a6", dest: "f1", brush: "red" }],
           quizOptions: [
@@ -124,7 +124,7 @@ export const LEVEL_1: LevelDef = {
           title: "Choose the Legal Side to Castle",
           instruction:
             "Since Black's a6 bishop blocks kingside castling through f1, get your king safe by castling queenside (O-O-O).",
-          fen: "r3k2r/ppp2ppp/b1n2n2/3pp3/8/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 0 9",
+          fen: "r3k2r/ppp2ppp/b1n2n2/3pp3/3P4/2N1BN2/PPPQ1PPP/R3K2R w KQkq - 0 9",
           orientation: "white",
           arrows: [{ orig: "a6", dest: "f1", brush: "red" }],
           expectedMoves: ["e1c1"],

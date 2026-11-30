@@ -86,6 +86,23 @@ export function LessonStudio({
     step.type === "explain" || completedSteps.has(stepIndex);
   const isLastStep = stepIndex === lesson.steps.length - 1;
 
+  const maxUnlockedStep = useMemo(() => {
+    if (lessonCompleted) return lesson.steps.length - 1;
+    for (let i = 0; i < lesson.steps.length; i++) {
+      const s = lesson.steps[i];
+      if (s.type !== "explain" && !completedSteps.has(i)) {
+        return i;
+      }
+    }
+    return lesson.steps.length - 1;
+  }, [completedSteps, lesson.steps, lessonCompleted]);
+
+  const areAllRequiredStepsSolved = useCallback(
+    (solvedSet: Set<number>) =>
+      lesson.steps.every((s, idx) => s.type === "explain" || solvedSet.has(idx)),
+    [lesson.steps]
+  );
+
   const persistProgress = useCallback(
     async (nextStepIdx: number, completed: boolean) => {
       setSaving(true);
@@ -107,8 +124,12 @@ export function LessonStudio({
   );
 
   const goToStep = useCallback(
-    (targetIdx: number) => {
-      const clamped = Math.max(0, Math.min(targetIdx, lesson.steps.length - 1));
+    (targetIdx: number, overrideMaxUnlocked?: number) => {
+      const ceiling = overrideMaxUnlocked ?? maxUnlockedStep;
+      const clamped = Math.max(
+        0,
+        Math.min(targetIdx, ceiling, lesson.steps.length - 1)
+      );
       setStepIndex(clamped);
       setBoardFen(lesson.steps[clamped].fen);
       setLastMove(undefined);
@@ -116,7 +137,7 @@ export function LessonStudio({
       setShowHintArrow(false);
       setSelectedQuizIndex(null);
     },
-    [lesson.steps]
+    [lesson.steps, maxUnlockedStep]
   );
 
   const handleBoardMove = useCallback(
@@ -143,7 +164,7 @@ export function LessonStudio({
         nextSolved.add(stepIndex);
         setCompletedSteps(nextSolved);
 
-        const doneLesson = isLastStep;
+        const doneLesson = isLastStep && areAllRequiredStepsSolved(nextSolved);
         if (doneLesson) {
           setLessonCompleted(true);
         }
@@ -164,7 +185,14 @@ export function LessonStudio({
         setBoardResetNonce((n) => n + 1);
       }
     },
-    [completedSteps, isLastStep, persistProgress, step, stepIndex]
+    [
+      areAllRequiredStepsSolved,
+      completedSteps,
+      isLastStep,
+      persistProgress,
+      step,
+      stepIndex,
+    ]
   );
 
   const handleQuizSelect = useCallback(
@@ -180,7 +208,7 @@ export function LessonStudio({
         nextSolved.add(stepIndex);
         setCompletedSteps(nextSolved);
 
-        const doneLesson = isLastStep;
+        const doneLesson = isLastStep && areAllRequiredStepsSolved(nextSolved);
         if (doneLesson) {
           setLessonCompleted(true);
         }
@@ -195,7 +223,14 @@ export function LessonStudio({
         });
       }
     },
-    [completedSteps, isLastStep, persistProgress, step, stepIndex]
+    [
+      areAllRequiredStepsSolved,
+      completedSteps,
+      isLastStep,
+      persistProgress,
+      step,
+      stepIndex,
+    ]
   );
 
   const handleContinue = useCallback(() => {
@@ -204,18 +239,22 @@ export function LessonStudio({
     setCompletedSteps(nextSolved);
 
     if (isLastStep) {
-      setLessonCompleted(true);
-      void persistProgress(stepIndex, true);
+      if (areAllRequiredStepsSolved(nextSolved)) {
+        setLessonCompleted(true);
+        void persistProgress(stepIndex, true);
+      }
     } else {
       const nextIdx = stepIndex + 1;
       void persistProgress(nextIdx, lessonCompleted);
-      goToStep(nextIdx);
+      goToStep(nextIdx, Math.max(maxUnlockedStep, nextIdx));
     }
   }, [
+    areAllRequiredStepsSolved,
     completedSteps,
     goToStep,
     isLastStep,
     lessonCompleted,
+    maxUnlockedStep,
     persistProgress,
     stepIndex,
   ]);
@@ -286,25 +325,32 @@ export function LessonStudio({
         </div>
       </div>
 
-      {/* Step Progress Dots */}
+      {/* Step Progress Indicators (>= 44x44px touch targets) */}
       <div className="flex items-center gap-1.5" aria-label="Lesson steps">
         {lesson.steps.map((s, idx) => {
           const active = idx === stepIndex;
           const solved = completedSteps.has(idx);
+          const locked = idx > maxUnlockedStep;
           return (
             <button
               key={s.id}
               type="button"
-              aria-label={`Go to step ${idx + 1}: ${s.title}`}
+              disabled={locked}
+              aria-current={active ? "step" : undefined}
+              aria-label={`Go to step ${idx + 1}: ${s.title}${locked ? " (locked until previous step is solved)" : ""}`}
               onClick={() => goToStep(idx)}
-              className={`h-2.5 flex-1 rounded-full transition ${
-                active
-                  ? "bg-emerald-400"
-                  : solved
-                    ? "bg-emerald-700/80 hover:bg-emerald-600"
-                    : "bg-slate-800 hover:bg-slate-700"
-              }`}
-            />
+              className="group flex min-h-11 min-w-11 flex-1 items-center py-4 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span
+                className={`block h-2.5 w-full rounded-full transition ${
+                  active
+                    ? "bg-emerald-400"
+                    : solved
+                      ? "bg-emerald-700/80 group-hover:bg-emerald-600"
+                      : "bg-slate-800 group-hover:bg-slate-700"
+                }`}
+              />
+            </button>
           );
         })}
       </div>

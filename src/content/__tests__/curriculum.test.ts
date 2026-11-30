@@ -115,4 +115,17 @@ describe("8-level curriculum schema and chess.js legality", () => {
       }
     }
   });
+
+  it("verifies l1-castling-4 and l1-castling-5 genuinely disallow O-O while allowing O-O-O", () => {
+    const castlingLesson = ALL_LESSONS.find((l) => l.id === "l1-castling");
+    expect(castlingLesson).toBeDefined();
+    for (const stepId of ["l1-castling-4", "l1-castling-5"]) {
+      const step = castlingLesson!.steps.find((s) => s.id === stepId);
+      expect(step).toBeDefined();
+      const chess = new Chess(step!.fen);
+      const legalSans = chess.moves();
+      expect(legalSans).not.toContain("O-O");
+      expect(legalSans).toContain("O-O-O");
+    }
+  });
 });
