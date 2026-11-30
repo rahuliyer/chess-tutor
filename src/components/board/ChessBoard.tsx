@@ -55,6 +55,7 @@ export interface ChessBoardProps {
   moveBadge?: MoveBadge | null;
   theme?: BoardTheme;
   showDrawToggle?: boolean;
+  resetNonce?: number;
   onMove?: (move: BoardMoveEvent) => void;
 }
 
@@ -132,6 +133,7 @@ export function ChessBoard({
   moveBadge = null,
   theme = "green",
   showDrawToggle = false,
+  resetNonce = 0,
   onMove,
 }: ChessBoardProps) {
   const boardRef = useRef<HTMLDivElement | null>(null);
@@ -288,6 +290,7 @@ export function ChessBoard({
     allowedColor,
     drawMode,
     mergedShapes,
+    resetNonce,
   ]);
 
   // Clear user-drawn arrows when position changes

@@ -64,12 +64,13 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Push Drizzle schema to ephemeral libSQL
+      - name: Push Drizzle schema & seed curriculum to ephemeral libSQL
         env:
           TURSO_DATABASE_URL: file:.tmp/e2e.db
         run: |
           mkdir -p .tmp
           pnpm db:push
+          pnpm db:seed
 
       - name: Build production Next.js app
         env:

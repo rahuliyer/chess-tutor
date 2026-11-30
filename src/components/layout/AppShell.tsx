@@ -4,7 +4,7 @@ import { UserButton, SignedIn, SignedOut } from "@clerk/nextjs";
 import { BookOpen, Compass, Puzzle, Swords, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 interface NavItem {
   href: string;
@@ -42,10 +42,43 @@ function isNavActive(pathname: string, item: NavItem): boolean {
 export function AppShell({
   children,
   clerkEnabled,
-  estimatedElo = 650,
-  duePuzzlesCount = 0,
+  estimatedElo: initialElo = 650,
+  duePuzzlesCount: initialDue = 0,
 }: AppShellProps) {
   const pathname = usePathname() ?? "/";
+  const [estimatedElo, setEstimatedElo] = useState(initialElo);
+  const [duePuzzlesCount, setDuePuzzlesCount] = useState(initialDue);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function refreshProfile() {
+      try {
+        const res = await fetch("/api/profile", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          user?: { estimatedElo?: number };
+          stats?: { duePuzzlesCount?: number };
+        };
+        if (cancelled) return;
+        if (typeof data.user?.estimatedElo === "number") {
+          setEstimatedElo(data.user.estimatedElo);
+        }
+        if (typeof data.stats?.duePuzzlesCount === "number") {
+          setDuePuzzlesCount(data.stats.duePuzzlesCount);
+        }
+      } catch {
+        // ignore transient offline fetch errors
+      }
+    }
+
+    void refreshProfile();
+    const handler = () => void refreshProfile();
+    window.addEventListener("chess-tutor:stats-updated", handler);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("chess-tutor:stats-updated", handler);
+    };
+  }, [pathname]);
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[#0b1117] text-slate-100">
