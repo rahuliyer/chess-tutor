@@ -49,7 +49,7 @@ export const LEVEL_6: LevelDef = {
           title: "What Is an Outpost?",
           instruction:
             "An outpost is a square in enemy territory (usually on the 5th or 6th rank) protected by your own pawn that NO enemy pawn can ever attack.",
-          fen: "r2q1rk1/pp2bppp/2p1pn2/3p4/3P4/2N1PN2/PP3PPP/R2Q1RK1 w - - 0 11",
+          fen: "r2q1rk1/pp2b1pp/2p1pn2/3p1p2/3P4/2N1PN2/PP3PPP/R2Q1RK1 w - - 0 11",
           orientation: "white",
           arrows: [{ orig: "f3", dest: "e5", brush: "green" }],
           explanation:
@@ -60,15 +60,15 @@ export const LEVEL_6: LevelDef = {
           type: "play_move",
           title: "Anchor the Outpost Knight",
           instruction:
-            "Black's pawns on d5 and f7 cannot kick a piece from e5 once supported by d4. Leap your f3 knight onto the strong central e5 outpost!",
-          fen: "r2q1rk1/pp2bppp/2p1pn2/3p4/3P4/2N1PN2/PP3PPP/R2Q1RK1 w - - 0 11",
+            "Black has pushed both the d-pawn (d5) and f-pawn (f5) past the 6th rank, so NO Black pawn can ever attack e5! Leap your f3 knight onto the permanent central e5 outpost.",
+          fen: "r2q1rk1/pp2b1pp/2p1pn2/3p1p2/3P4/2N1PN2/PP3PPP/R2Q1RK1 w - - 0 11",
           orientation: "white",
           arrows: [{ orig: "f3", dest: "e5", brush: "green" }],
           expectedMoves: ["f3e5"],
           wrongMoveHint:
             "Plant your f3 knight right on the central e5 outpost!",
           successMessage:
-            "Dominant! The e5 knight cuts Black's board in half and supports kingside attacks.",
+            "Dominant! The e5 knight can never be chased by a pawn and cuts Black's board in half.",
           explanation:
             "Before pushing a pawn, always ask what squares you are leaving permanently undefended behind it.",
         },
@@ -78,7 +78,7 @@ export const LEVEL_6: LevelDef = {
           title: "Why Pawns Create Permanent Weaknesses",
           instruction:
             "Why is pushing pawns carelessly in front of your pieces riskier than moving a knight or bishop?",
-          fen: "r2q1rk1/pp2bppp/2p1pn2/3p4/3P4/2N1PN2/PP3PPP/R2Q1RK1 w - - 0 11",
+          fen: "r2q1rk1/pp2b1pp/2p1pn2/3p1p2/3P4/2N1PN2/PP3PPP/R2Q1RK1 w - - 0 11",
           orientation: "white",
           quizOptions: [
             "Pawns can never move backward, so every square they abandon can become a permanent enemy outpost",

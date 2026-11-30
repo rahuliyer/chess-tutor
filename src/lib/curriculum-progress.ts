@@ -422,13 +422,18 @@ export async function recordLessonProgress(
       },
     });
 
-  // Gently reward first-time lesson completion in estimated Elo
+  // Gently reward first-time lesson completion without lowering ratings already above 1800
   if (isCompleted && existing?.status !== "completed") {
-    const newElo = Math.min(1800, user.estimatedElo + 12);
-    await db
-      .update(users)
-      .set({ estimatedElo: newElo })
-      .where(eq(users.id, user.id));
+    const newElo = Math.max(
+      user.estimatedElo,
+      Math.min(1800, user.estimatedElo + 12)
+    );
+    if (newElo !== user.estimatedElo) {
+      await db
+        .update(users)
+        .set({ estimatedElo: newElo })
+        .where(eq(users.id, user.id));
+    }
   }
 
   const [updatedUser] = await db
