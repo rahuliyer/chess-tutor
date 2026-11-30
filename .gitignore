@@ -2,9 +2,10 @@
 node_modules/
 .pnpm-store/
 
-# Next.js
+# Next.js & generated engine assets
 .next/
 out/
+public/stockfish/
 
 # Local SQLite / libSQL databases & temporary files
 *.db
