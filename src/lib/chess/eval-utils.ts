@@ -132,8 +132,9 @@ export function formatEvalScore(score: EngineScore): string {
   if (score.mate !== null) {
     return score.mate > 0 ? `M${score.mate}` : `-M${Math.abs(score.mate)}`;
   }
-  const pawns = (score.cp ?? 0) / 100;
-  const sign = pawns > 0.04 ? "+" : "";
+  const tenths = Math.round((score.cp ?? 0) / 10);
+  const pawns = tenths / 10;
+  const sign = pawns > 0 ? "+" : "";
   return `${sign}${pawns.toFixed(1)}`;
 }
 

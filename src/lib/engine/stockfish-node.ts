@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createRequire } from "node:module";
 import readline from "node:readline";
@@ -90,6 +91,9 @@ export class StockfishNodeEngine {
     fen: string,
     options: NodeEvalOptions = {}
   ): Promise<UciEvalResult> {
+    // Fail fast on illegal FENs (e.g. opponent king already in check)
+    new Chess(fen);
+
     const run = async (): Promise<UciEvalResult> => {
       await this.init();
       const depth = options.depth ?? 12;

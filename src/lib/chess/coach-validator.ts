@@ -32,7 +32,7 @@ function stripAnnotationGlyphs(token: string): string {
 function isBareSquareMention(text: string, matchIndex: number, token: string): boolean {
   if (!/^[a-h][1-8]$/.test(token)) return false;
   const preceding = text.slice(Math.max(0, matchIndex - 24), matchIndex).toLowerCase();
-  return /\b(on|to|at|from|square|squares|file|rank|diagonal|outpost|weak|control|controls|defends|protects|attacks|the)\s+`?$/.test(
+  return /\b(on|to|at|from|square|squares|file|rank|diagonal|outpost|weak|control|controls|defend|defends|protect|protects|attack|attacks|target|targets|the)\s+`?$/.test(
     preceding
   );
 }
@@ -54,11 +54,13 @@ export function validateCoachResponseMoves(
   );
 
   const invalidVariations: string[] = [];
-  const coveredVariationMoves = new Set<string>();
+  const validVariationSpans: Array<{ start: number; end: number }> = [];
 
   // 1. Validate explicit numbered variation sequences ply-by-ply
-  const variations = responseText.match(VARIATION_REGEX) ?? [];
-  for (const variation of variations) {
+  for (const match of responseText.matchAll(VARIATION_REGEX)) {
+    const variation = match[0];
+    const start = match.index ?? 0;
+    const end = start + variation.length;
     const tokens = variation
       .replace(/\b\d+\.(?:\.\.)?/g, " ")
       .split(/\s+/)
@@ -76,18 +78,19 @@ export function validateCoachResponseMoves(
           ok = false;
           break;
         }
-        coveredVariationMoves.add(tok);
       } catch {
         ok = false;
         break;
       }
     }
-    if (!ok) {
+    if (ok) {
+      validVariationSpans.push({ start, end });
+    } else {
       invalidVariations.push(variation.trim());
     }
   }
 
-  // 2. Validate standalone SAN move citations
+  // 2. Validate standalone SAN move citations outside validated variation spans
   const checkedSingleMoves: string[] = [];
   const legalMoves: string[] = [];
   const illegalMoves: string[] = [];
@@ -98,12 +101,15 @@ export function validateCoachResponseMoves(
     const token = stripAnnotationGlyphs(rawToken);
     const matchIndex = match.index ?? 0;
 
-    if (isBareSquareMention(responseText, matchIndex, token)) {
+    const insideValidVariation = validVariationSpans.some(
+      (span) => matchIndex >= span.start && matchIndex < span.end
+    );
+    if (insideValidVariation) {
+      if (!legalMoves.includes(token)) legalMoves.push(token);
       continue;
     }
 
-    if (coveredVariationMoves.has(token)) {
-      if (!legalMoves.includes(token)) legalMoves.push(token);
+    if (isBareSquareMention(responseText, matchIndex, token)) {
       continue;
     }
 
@@ -111,7 +117,6 @@ export function validateCoachResponseMoves(
     if (legalNowSet.has(token) || contextualSet.has(token)) {
       if (!legalMoves.includes(token)) legalMoves.push(token);
     } else {
-      // Allow pawn-push/capture tokens without check symbol if base SAN matches
       const matchesIgnoringCheck = Array.from(legalNowSet).some(
         (m) => m.replace(/[+#]$/, "") === token.replace(/[+#]$/, "")
       );
