@@ -547,18 +547,20 @@ export async function coachAsk(input: AskCoachPromptInput) {
 export async function coachGameReport(input: GameReportPromptInput) {
   const resolved = resolveCoachProvider();
 
-  // Sanitize all turning-point SANs and PVs against their verified FENs
-  const sanitizedTurningPoints = input.turningPoints.map((tp) => {
-    const verifiedPlayed =
-      sanitizeLegalMoveSan(tp.fenBefore, tp.playedSan) ?? tp.playedSan;
+  // Strictly filter & sanitize turning points: discard any turning point with an illegal playedSan
+  const sanitizedTurningPoints = input.turningPoints.flatMap((tp) => {
+    const verifiedPlayed = sanitizeLegalMoveSan(tp.fenBefore, tp.playedSan);
+    if (!verifiedPlayed) return [];
     const verifiedBest = sanitizeLegalMoveSan(tp.fenBefore, tp.bestMoveSan);
     const verifiedPv = sanitizeLegalPvSan(tp.fenBefore, tp.pvSan);
-    return {
-      ...tp,
-      playedSan: verifiedPlayed,
-      bestMoveSan: verifiedBest,
-      pvSan: verifiedPv,
-    };
+    return [
+      {
+        ...tp,
+        playedSan: verifiedPlayed,
+        bestMoveSan: verifiedBest,
+        pvSan: verifiedPv,
+      },
+    ];
   });
 
   const sanitizedInput: GameReportPromptInput = {

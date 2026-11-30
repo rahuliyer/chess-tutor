@@ -83,6 +83,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
   const chessRef = useRef<Chess>(new Chess(activePreset.fen));
   const engineRef = useRef<StockfishBrowserClient | null>(null);
   const gameSessionRef = useRef(0);
+  const evaluatedInitialSessionRef = useRef(-1);
 
   const [fen, setFen] = useState(activePreset.fen);
   const [historySans, setHistorySans] = useState<string[]>([]);
@@ -268,6 +269,37 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
     [checkTerminalAndSave]
   );
 
+  const evaluatePositionForSession = useCallback(
+    (sessionId: number, targetFen: string) => {
+      const engine = engineRef.current;
+      if (!engine) {
+        if (sessionId === gameSessionRef.current) {
+          setEngineStatus("ready");
+        }
+        return;
+      }
+      setEngineStatus("thinking");
+      void engine
+        .evaluatePosition(targetFen, { depth: 8, multiPv: 1 })
+        .then((evalRes) => {
+          if (sessionId !== gameSessionRef.current) return;
+          const top = evalRes.lines[0];
+          if (top) {
+            setEvalScore(top.score);
+            setBestMoveUci(evalRes.bestMove ?? top.pv[0] ?? null);
+            setBestPvUci(top.pv);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (sessionId === gameSessionRef.current) {
+            setEngineStatus("ready");
+          }
+        });
+    },
+    []
+  );
+
   const startNewGame = useCallback(
     (
       nextLevel: LevelProgressSummary,
@@ -287,14 +319,15 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
       const fresh = new Chess(preset.fen);
       chessRef.current = fresh;
-      setFen(fresh.fen());
+      const freshFen = fresh.fen();
+      setFen(freshFen);
       setHistorySans([]);
       setLastMove(undefined);
       setHintArrow([]);
       setMoveBadge(null);
       setBestMoveUci(null);
       setBestPvUci([]);
-      setEvalScore({ cp: 20, mate: null });
+      setEvalScore({ cp: 0, mate: null });
       setGameResult("in_progress");
       setResultReason(null);
       setSavedGameId(null);
@@ -304,37 +337,51 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         body: `Focus: ${preset.focus} Win this game to clear the sparring Mastery Gate!`,
       });
 
-      if (fresh.turn() !== nextColor && engineRef.current) {
+      if (!engineRef.current) return;
+
+      evaluatedInitialSessionRef.current = sessionId;
+      if (fresh.turn() !== nextColor) {
         void triggerBotReply(
           sessionId,
           nextColor,
           nextLevel.id,
           nextLevel.sparringConfig.targetElo
         );
+      } else {
+        evaluatePositionForSession(sessionId, freshFen);
       }
     },
-    [triggerBotReply]
+    [evaluatePositionForSession, triggerBotReply]
   );
 
-  // If the learner selects Black when engine becomes ready at move 0, let bot open
+  // When engine finishes initial boot at move 0, either play bot opening or evaluate starting FEN once per session
   useEffect(() => {
+    const sessionId = gameSessionRef.current;
     if (
-      engineStatus === "ready" &&
-      gameResult === "in_progress" &&
-      chessRef.current.turn() !== playerColor &&
-      historySans.length === 0
+      engineStatus !== "ready" ||
+      gameResult !== "in_progress" ||
+      historySans.length !== 0 ||
+      evaluatedInitialSessionRef.current === sessionId
     ) {
+      return;
+    }
+
+    evaluatedInitialSessionRef.current = sessionId;
+    if (chessRef.current.turn() !== playerColor) {
       void triggerBotReply(
-        gameSessionRef.current,
+        sessionId,
         playerColor,
         activeLevel.id,
         activeLevel.sparringConfig.targetElo
       );
+    } else {
+      evaluatePositionForSession(sessionId, chessRef.current.fen());
     }
   }, [
     activeLevel.id,
     activeLevel.sparringConfig.targetElo,
     engineStatus,
+    evaluatePositionForSession,
     gameResult,
     historySans.length,
     playerColor,

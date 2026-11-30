@@ -80,6 +80,8 @@ export async function POST(request: Request) {
     fen: data.fen,
     tier: data.tier,
     bestMoveUci: data.bestMoveUci ?? null,
+    bestMoveSan,
+    pvSan,
     motifs: data.motifs,
     levelId: data.levelId,
   });

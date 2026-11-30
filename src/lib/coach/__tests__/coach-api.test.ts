@@ -206,6 +206,36 @@ describe("Swappable LLM Coach grounding, SAN validation & Turso caching", () => 
       const slug = item.href.split("/")[2];
       expect(validLevelSlugs.has(slug!)).toBe(true);
     }
+
+    // Illegal turning-point playedSan must be rejected, never echoed
+    const forgedReport = await coachGameReport({
+      pgn: "1. e4 e5 *",
+      playerColor: "w",
+      levelId: 1,
+      result: "draw",
+      accuracyPlayer: 80,
+      acplPlayer: 30,
+      blunders: 0,
+      mistakes: 0,
+      inaccuracies: 0,
+      turningPoints: [
+        {
+          ply: 1,
+          moveNumber: 1,
+          color: "w",
+          playedSan: "Qh5",
+          bestMoveSan: "e4",
+          classification: "blunder",
+          cpl: 300,
+          fenBefore:
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+          evalBeforeText: "+0.2",
+          evalAfterText: "-3.0",
+          pvSan: ["e4"],
+        },
+      ],
+    });
+    expect(forgedReport.report.turningPointNotes).toEqual([]);
   });
 
   it("caches and retrieves coach responses deterministically in Turso libSQL", async () => {
