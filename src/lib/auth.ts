@@ -1,25 +1,12 @@
 import { eq } from "drizzle-orm";
 import { getDb, type AppDatabase } from "@/db";
 import { users, type UserRow } from "@/db/schema";
+import { isClerkConfigured, isTestAuthBypassEnabled } from "./auth-config";
+
+export { isClerkConfigured, isTestAuthBypassEnabled };
 
 export const TEST_LEARNER_ID = "test-learner";
 export const TEST_LEARNER_CLERK_ID = "clerk_test_learner";
-
-export function isClerkConfigured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
-      process.env.CLERK_SECRET_KEY
-  );
-}
-
-/**
- * Hermetic test/dev bypass is strictly disabled whenever real Clerk keys are
- * configured so production deployments with Clerk can never accidentally bypass auth.
- */
-export function isTestAuthBypassEnabled(): boolean {
-  if (isClerkConfigured()) return false;
-  return process.env.ALLOW_TEST_AUTH_BYPASS === "true";
-}
 
 export interface UpsertLearnerInput {
   clerkId: string;

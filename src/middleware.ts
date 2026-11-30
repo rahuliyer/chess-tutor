@@ -1,6 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { isClerkConfigured, isTestAuthBypassEnabled } from "@/lib/auth";
+import { isClerkConfigured, isTestAuthBypassEnabled } from "@/lib/auth-config";
 
 const isPublicRoute = createRouteMatcher([
   "/",
