@@ -12,7 +12,12 @@ import {
   getCachedCoachResponse,
   setCachedCoachResponse,
 } from "@/lib/coach/cache";
-import { coachHint, resolveCoachProvider } from "@/lib/coach/provider";
+import {
+  coachHint,
+  resolveCoachProvider,
+  sanitizeLegalMoveSan,
+  sanitizeLegalPvSan,
+} from "@/lib/coach/provider";
 
 const HintBodySchema = z.object({
   fen: z.string().min(10),
@@ -58,9 +63,11 @@ export async function POST(request: Request) {
   }
 
   const pvSan =
-    data.pvSan.length > 0 ? data.pvSan : uciLineToSan(data.fen, data.pvUci);
+    data.pvSan.length > 0
+      ? sanitizeLegalPvSan(data.fen, data.pvSan)
+      : uciLineToSan(data.fen, data.pvUci);
   const bestMoveSan =
-    data.bestMoveSan ??
+    sanitizeLegalMoveSan(data.fen, data.bestMoveSan) ??
     (data.bestMoveUci
       ? uciLineToSan(data.fen, [data.bestMoveUci])[0] ?? null
       : pvSan[0] ?? null);

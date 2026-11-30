@@ -13,7 +13,12 @@ import {
   getCachedCoachResponse,
   setCachedCoachResponse,
 } from "@/lib/coach/cache";
-import { coachExplainMove, resolveCoachProvider } from "@/lib/coach/provider";
+import {
+  coachExplainMove,
+  resolveCoachProvider,
+  sanitizeLegalMoveSan,
+  sanitizeLegalPvSan,
+} from "@/lib/coach/provider";
 
 const ExplainMoveBodySchema = z.object({
   fenBefore: z.string().min(10),
@@ -71,12 +76,20 @@ export async function POST(request: Request) {
     );
   }
 
+  const verifiedMoveSan = sanitizeLegalMoveSan(data.fenBefore, data.moveSan);
+  if (!verifiedMoveSan) {
+    return NextResponse.json(
+      { error: `Illegal moveSan "${data.moveSan}" for fenBefore` },
+      { status: 400 }
+    );
+  }
+
   const pvSan =
     data.pvSan.length > 0
-      ? data.pvSan
+      ? sanitizeLegalPvSan(data.fenBefore, data.pvSan)
       : uciLineToSan(data.fenBefore, data.pvUci);
   const bestMoveSan =
-    data.bestMoveSan ??
+    sanitizeLegalMoveSan(data.fenBefore, data.bestMoveSan) ??
     (data.bestMoveUci
       ? uciLineToSan(data.fenBefore, [data.bestMoveUci])[0] ?? null
       : pvSan[0] ?? null);
@@ -97,7 +110,7 @@ export async function POST(request: Request) {
     model: resolved.modelName,
     fenBefore: data.fenBefore,
     fenAfter: data.fenAfter,
-    moveSan: data.moveSan,
+    moveSan: verifiedMoveSan,
     bestMoveSan,
     classification: data.classification,
     levelId: data.levelId,
@@ -122,7 +135,7 @@ export async function POST(request: Request) {
   const result = await coachExplainMove({
     fenBefore: data.fenBefore,
     fenAfter: data.fenAfter,
-    moveSan: data.moveSan,
+    moveSan: verifiedMoveSan,
     bestMoveSan,
     classification: data.classification,
     evalBeforeText,

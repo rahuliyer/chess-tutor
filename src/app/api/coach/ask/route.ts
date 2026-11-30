@@ -9,7 +9,11 @@ import {
   uciLineToSan,
 } from "@/lib/chess/position-facts";
 import { logCoachExchange } from "@/lib/coach/cache";
-import { coachAsk } from "@/lib/coach/provider";
+import {
+  coachAsk,
+  sanitizeLegalMoveSan,
+  sanitizeLegalPvSan,
+} from "@/lib/coach/provider";
 
 const AskBodySchema = z.object({
   fen: z.string().min(10),
@@ -62,15 +66,21 @@ export async function POST(request: Request) {
   }
 
   const pvSan =
-    data.pvSan.length > 0 ? data.pvSan : uciLineToSan(data.fen, data.pvUci);
+    data.pvSan.length > 0
+      ? sanitizeLegalPvSan(data.fen, data.pvSan)
+      : uciLineToSan(data.fen, data.pvUci);
   const bestMoveSan =
-    data.bestMoveSan ??
+    sanitizeLegalMoveSan(data.fen, data.bestMoveSan) ??
     (data.bestMoveUci
       ? uciLineToSan(data.fen, [data.bestMoveUci])[0] ?? null
       : pvSan[0] ?? null);
+  const candidateMoveSan = sanitizeLegalMoveSan(
+    data.fen,
+    data.candidateMoveSan
+  );
 
   const candidateEvalText =
-    data.candidateMoveSan &&
+    candidateMoveSan &&
     (data.candidateEvalCp !== undefined || data.candidateMate !== undefined)
       ? formatEvalScore({
           cp: data.candidateEvalCp ?? null,
@@ -86,7 +96,7 @@ export async function POST(request: Request) {
     facts,
     pvSan,
     bestMoveSan,
-    candidateMoveSan: data.candidateMoveSan ?? null,
+    candidateMoveSan,
     candidateEvalText,
   });
 

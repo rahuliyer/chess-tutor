@@ -148,6 +148,24 @@ describe("Swappable LLM Coach grounding, SAN validation & Turso caching", () => 
     expect(res.answer).toContain("Nxe5");
   });
 
+  it("strips illegal caller-supplied bestMoveSan and pvSan so illegal moves are never recommended", async () => {
+    const startFen =
+      "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const res = await coachAsk({
+      fen: startFen,
+      question: "What is my best move here?",
+      levelId: 1,
+      facts: extractPositionFacts(startFen),
+      pvSan: ["Qh5", "Ke7"],
+      bestMoveSan: "Qh5",
+      candidateMoveSan: "Bxf7+",
+    });
+
+    expect(res.verified).toBe(true);
+    expect(res.answer).not.toContain("Qh5");
+    expect(res.answer).not.toContain("Bxf7");
+  });
+
   it("generates a post-game report card with valid 1-click curriculum recommendations", async () => {
     const res = await coachGameReport({
       pgn: "1. e4 e5 2. Nf3 f6 3. Nxe5 fxe5 4. Qh5+ g6 5. Qxe5+ 1-0",

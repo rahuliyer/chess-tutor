@@ -483,6 +483,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
   const handleTakeBack = useCallback(() => {
     if (gameResult !== "in_progress") return;
     gameSessionRef.current += 1;
+    const sessionId = gameSessionRef.current;
     const chess = chessRef.current;
 
     // Undo back to player's turn (usually 2 plies: bot reply + player move; or 1 ply if bot hasn't moved)
@@ -492,17 +493,45 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       chess.undo();
     }
 
-    setFen(chess.fen());
+    const restoredFen = chess.fen();
+    setFen(restoredFen);
     setHistorySans(chess.history());
     setLastMove(undefined);
     setMoveBadge(null);
     setHintArrow([]);
-    setEngineStatus("ready");
+    setBestMoveUci(null);
+    setBestPvUci([]);
     setCoachNote({
       kind: "info",
       title: "Move Taken Back",
       body: "Try a stronger candidate move! Tap Hint Arrow if you'd like a nudge.",
     });
+
+    const engine = engineRef.current;
+    if (!engine) {
+      setEngineStatus("ready");
+      return;
+    }
+
+    // Re-evaluate restored position so next move classification & Ask Coach use exact fresh analysis
+    setEngineStatus("thinking");
+    void engine
+      .evaluatePosition(restoredFen, { depth: 8, multiPv: 1 })
+      .then((evalRes) => {
+        if (sessionId !== gameSessionRef.current) return;
+        const top = evalRes.lines[0];
+        if (top) {
+          setEvalScore(top.score);
+          setBestMoveUci(evalRes.bestMove ?? top.pv[0] ?? null);
+          setBestPvUci(top.pv);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (sessionId === gameSessionRef.current) {
+          setEngineStatus("ready");
+        }
+      });
   }, [gameResult, playerColor]);
 
   const handleRequestHint = useCallback(async () => {
@@ -510,6 +539,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
     const engine = engineRef.current;
     if (!engine) return;
 
+    const sessionId = gameSessionRef.current;
     setEngineStatus("thinking");
     try {
       const currentFen = chessRef.current.fen();
@@ -517,6 +547,8 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         depth: 10,
         multiPv: 1,
       });
+      if (sessionId !== gameSessionRef.current) return;
+
       const uci = evalRes.bestMove ?? evalRes.lines[0]?.pv[0] ?? null;
       const pv = evalRes.lines[0]?.pv ?? [];
       if (uci && uci.length >= 4) {
@@ -541,8 +573,10 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
             levelId: activeLevel.id,
           }),
         });
+        if (sessionId !== gameSessionRef.current) return;
         if (res.ok) {
           const data = (await res.json()) as { hint: string };
+          if (sessionId !== gameSessionRef.current) return;
           setCoachNote({
             kind: "info",
             title: "Coach Hint",
@@ -551,7 +585,9 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         }
       }
     } finally {
-      setEngineStatus("ready");
+      if (sessionId === gameSessionRef.current) {
+        setEngineStatus("ready");
+      }
     }
   }, [activeLevel.id, gameResult]);
 

@@ -2,6 +2,7 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateText, type LanguageModelV1 } from "ai";
+import { Chess } from "chess.js";
 import { validateCoachResponseMoves } from "@/lib/chess/coach-validator";
 import {
   buildAskCoachPrompt,
@@ -14,6 +15,69 @@ import {
   type GameReportPromptInput,
   type HintPromptInput,
 } from "./prompts";
+
+/**
+ * Verifies a single SAN move against `fen` via chess.js and returns the
+ * canonical legal SAN (or null if illegal/unparseable).
+ */
+export function sanitizeLegalMoveSan(
+  fen: string,
+  san?: string | null
+): string | null {
+  if (!san || !san.trim()) return null;
+  const cleaned = san.trim().replace(/[!?]+$/, "");
+  try {
+    const chess = new Chess(fen);
+    const res = chess.move(cleaned);
+    return res ? res.san : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Replays a SAN variation ply-by-ply against `fen`, returning only the
+ * verified legal prefix so illegal caller-supplied moves never enter prompts
+ * or validator allowlists.
+ */
+export function sanitizeLegalPvSan(fen: string, pvSan: string[]): string[] {
+  if (!pvSan || pvSan.length === 0) return [];
+  const verified: string[] = [];
+  try {
+    const chess = new Chess(fen);
+    for (const raw of pvSan) {
+      const cleaned = raw.trim().replace(/[!?]+$/, "");
+      if (!cleaned) break;
+      const res = chess.move(cleaned);
+      if (!res) break;
+      verified.push(res.san);
+    }
+  } catch {
+    // invalid FEN returns empty prefix
+  }
+  return verified;
+}
+
+/**
+ * Verifies a UCI move against `fen` and returns it only if legal.
+ */
+function sanitizeLegalMoveUci(
+  fen: string,
+  uci?: string | null
+): string | null {
+  if (!uci || uci.length < 4) return null;
+  try {
+    const chess = new Chess(fen);
+    const res = chess.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.length >= 5 ? uci[4] : undefined,
+    });
+    return res ? uci : null;
+  } catch {
+    return null;
+  }
+}
 
 export type LlmProviderName =
   | "google"
@@ -358,12 +422,26 @@ async function generateVerifiedText(params: {
 }
 
 export async function coachExplainMove(input: ExplainMovePromptInput) {
-  const { system, prompt } = buildExplainMovePrompt(input);
-  const fallbackText = synthesizeGroundedExplainMove(input);
+  const verifiedMoveSan = sanitizeLegalMoveSan(input.fenBefore, input.moveSan);
+  const verifiedBestMoveSan = sanitizeLegalMoveSan(
+    input.fenBefore,
+    input.bestMoveSan
+  );
+  const verifiedPvSan = sanitizeLegalPvSan(input.fenBefore, input.pvSan);
+
+  const sanitizedInput: ExplainMovePromptInput = {
+    ...input,
+    moveSan: verifiedMoveSan ?? "that move",
+    bestMoveSan: verifiedBestMoveSan,
+    pvSan: verifiedPvSan,
+  };
+
+  const { system, prompt } = buildExplainMovePrompt(sanitizedInput);
+  const fallbackText = synthesizeGroundedExplainMove(sanitizedInput);
   const allowedContextualSan = [
-    input.moveSan,
-    ...(input.bestMoveSan ? [input.bestMoveSan] : []),
-    ...input.pvSan,
+    ...(verifiedMoveSan ? [verifiedMoveSan] : []),
+    ...(verifiedBestMoveSan ? [verifiedBestMoveSan] : []),
+    ...verifiedPvSan,
   ];
 
   const result = await generateVerifiedText({
@@ -383,11 +461,28 @@ export async function coachExplainMove(input: ExplainMovePromptInput) {
 }
 
 export async function coachHint(input: HintPromptInput) {
-  const { system, prompt } = buildHintPrompt(input);
-  const fallbackText = synthesizeGroundedHint(input);
+  const verifiedBestMoveSan = sanitizeLegalMoveSan(
+    input.fen,
+    input.bestMoveSan
+  );
+  const verifiedBestMoveUci = sanitizeLegalMoveUci(
+    input.fen,
+    input.bestMoveUci
+  );
+  const verifiedPvSan = sanitizeLegalPvSan(input.fen, input.pvSan);
+
+  const sanitizedInput: HintPromptInput = {
+    ...input,
+    bestMoveSan: verifiedBestMoveSan,
+    bestMoveUci: verifiedBestMoveUci,
+    pvSan: verifiedPvSan,
+  };
+
+  const { system, prompt } = buildHintPrompt(sanitizedInput);
+  const fallbackText = synthesizeGroundedHint(sanitizedInput);
   const allowedContextualSan = [
-    ...(input.bestMoveSan ? [input.bestMoveSan] : []),
-    ...input.pvSan,
+    ...(verifiedBestMoveSan ? [verifiedBestMoveSan] : []),
+    ...verifiedPvSan,
   ];
 
   const result = await generateVerifiedText({
@@ -408,12 +503,29 @@ export async function coachHint(input: HintPromptInput) {
 }
 
 export async function coachAsk(input: AskCoachPromptInput) {
-  const { system, prompt } = buildAskCoachPrompt(input);
-  const fallbackText = synthesizeGroundedAskAnswer(input);
+  const verifiedBestMoveSan = sanitizeLegalMoveSan(
+    input.fen,
+    input.bestMoveSan
+  );
+  const verifiedCandidateMoveSan = sanitizeLegalMoveSan(
+    input.fen,
+    input.candidateMoveSan
+  );
+  const verifiedPvSan = sanitizeLegalPvSan(input.fen, input.pvSan);
+
+  const sanitizedInput: AskCoachPromptInput = {
+    ...input,
+    bestMoveSan: verifiedBestMoveSan,
+    candidateMoveSan: verifiedCandidateMoveSan,
+    pvSan: verifiedPvSan,
+  };
+
+  const { system, prompt } = buildAskCoachPrompt(sanitizedInput);
+  const fallbackText = synthesizeGroundedAskAnswer(sanitizedInput);
   const allowedContextualSan = [
-    ...(input.bestMoveSan ? [input.bestMoveSan] : []),
-    ...(input.candidateMoveSan ? [input.candidateMoveSan] : []),
-    ...input.pvSan,
+    ...(verifiedBestMoveSan ? [verifiedBestMoveSan] : []),
+    ...(verifiedCandidateMoveSan ? [verifiedCandidateMoveSan] : []),
+    ...verifiedPvSan,
   ];
 
   const result = await generateVerifiedText({
@@ -434,52 +546,89 @@ export async function coachAsk(input: AskCoachPromptInput) {
 
 export async function coachGameReport(input: GameReportPromptInput) {
   const resolved = resolveCoachProvider();
-  const baseReport = synthesizeGroundedGameReport(input);
+
+  // Sanitize all turning-point SANs and PVs against their verified FENs
+  const sanitizedTurningPoints = input.turningPoints.map((tp) => {
+    const verifiedPlayed =
+      sanitizeLegalMoveSan(tp.fenBefore, tp.playedSan) ?? tp.playedSan;
+    const verifiedBest = sanitizeLegalMoveSan(tp.fenBefore, tp.bestMoveSan);
+    const verifiedPv = sanitizeLegalPvSan(tp.fenBefore, tp.pvSan);
+    return {
+      ...tp,
+      playedSan: verifiedPlayed,
+      bestMoveSan: verifiedBest,
+      pvSan: verifiedPv,
+    };
+  });
+
+  const sanitizedInput: GameReportPromptInput = {
+    ...input,
+    turningPoints: sanitizedTurningPoints,
+  };
+  const baseReport = synthesizeGroundedGameReport(sanitizedInput);
 
   if (!resolved.model) {
     return {
       report: baseReport,
+      verified: true,
       provider: "mock" as LlmProviderName,
       modelName: resolved.modelName,
     };
   }
 
+  // Collect verified legal SAN moves from the PGN and turning-point PVs for post-check
+  const verifiedAllowlist = new Set<string>();
   try {
-    const turningText = input.turningPoints
-      .slice(0, 3)
-      .map(
-        (tp) =>
-          `Move ${tp.moveNumber} (${tp.playedSan}, ${tp.classification}): eval ${tp.evalBeforeText} -> ${tp.evalAfterText}, best was ${tp.bestMoveSan ?? "N/A"}`
-      )
-      .join("\n");
-
-    const { text } = await generateText({
-      model: resolved.model,
-      system:
-        "You are Chess Tutor writing a concise post-game improvement summary grounded ONLY in the Stockfish stats and turning points provided. Respond in 2–3 encouraging sentences.",
-      prompt: `Result: ${input.result} | Accuracy: ${Math.round(input.accuracyPlayer)}% | ACPL: ${Math.round(input.acplPlayer)} | Blunders: ${input.blunders}, Mistakes: ${input.mistakes}\nTurning points:\n${turningText || "None"}`,
-      maxTokens: 200,
-      temperature: 0.3,
-    });
-
-    const summary = text.trim();
-    if (summary.length > 20) {
-      return {
-        report: {
-          ...baseReport,
-          overallSummary: summary,
-        },
-        provider: resolved.provider,
-        modelName: resolved.modelName,
-      };
+    const pgnChess = new Chess();
+    pgnChess.loadPgn(input.pgn);
+    for (const san of pgnChess.history()) {
+      verifiedAllowlist.add(san);
     }
   } catch {
-    // Fall back to deterministic grounded report
+    // ignore unparseable PGN; turning-point verified moves still apply
   }
 
+  for (const tp of sanitizedTurningPoints) {
+    const playedLegal = sanitizeLegalMoveSan(tp.fenBefore, tp.playedSan);
+    if (playedLegal) verifiedAllowlist.add(playedLegal);
+    if (tp.bestMoveSan) verifiedAllowlist.add(tp.bestMoveSan);
+    for (const pvMove of tp.pvSan) verifiedAllowlist.add(pvMove);
+  }
+
+  const anchorFen =
+    sanitizedTurningPoints[0]?.fenBefore ??
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+  const turningText = sanitizedTurningPoints
+    .slice(0, 3)
+    .map(
+      (tp) =>
+        `Move ${tp.moveNumber} (FEN: ${tp.fenBefore}): played ${tp.playedSan} (${tp.classification}, ${tp.evalBeforeText} -> ${tp.evalAfterText}), best=${tp.bestMoveSan ?? "N/A"}, verified PV=${tp.pvSan.slice(0, 4).join(" ") || "N/A"}`
+    )
+    .join("\n");
+
+  const system =
+    "You are Chess Tutor writing a concise 2–3 sentence post-game improvement summary grounded STRICTLY in the verified Stockfish stats, FENs, and PVs below. Never invent moves or tactical lines.";
+  const prompt = `Result: ${input.result} | Accuracy: ${Math.round(input.accuracyPlayer)}% | ACPL: ${Math.round(input.acplPlayer)} | Blunders: ${input.blunders}, Mistakes: ${input.mistakes}\nVerified turning points:\n${turningText || "None"}`;
+
+  const verifiedSummary = await generateVerifiedText({
+    fenForValidation: anchorFen,
+    allowedContextualSan: Array.from(verifiedAllowlist),
+    system,
+    prompt,
+    fallbackText: baseReport.overallSummary,
+  });
+
   return {
-    report: baseReport,
-    provider: resolved.provider,
-    modelName: resolved.modelName,
+    report: {
+      ...baseReport,
+      overallSummary:
+        verifiedSummary.verified && verifiedSummary.text.length > 20
+          ? verifiedSummary.text
+          : baseReport.overallSummary,
+    },
+    verified: verifiedSummary.verified,
+    provider: verifiedSummary.provider,
+    modelName: verifiedSummary.modelName,
   };
 }
