@@ -111,7 +111,7 @@ export function AppShell({
                 <SignedOut>
                   <Link
                     href="/sign-in"
-                    className="inline-flex min-h-10 items-center rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
                   >
                     Sign In
                   </Link>

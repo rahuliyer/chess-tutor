@@ -13,9 +13,6 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:push": "drizzle-kit push --force",
-    "db:seed": "tsx src/db/seed.ts",
-    "verify:puzzles": "tsx scripts/verify-puzzles.ts",
-    "verify:coach": "tsx scripts/verify-coach-eval.ts",
     "verify:fast": "pnpm lint && pnpm typecheck && pnpm test",
     "verify": "pnpm verify:fast && pnpm build && pnpm test:e2e"
   },

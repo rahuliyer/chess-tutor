@@ -67,7 +67,9 @@ jobs:
       - name: Push Drizzle schema to ephemeral libSQL
         env:
           TURSO_DATABASE_URL: file:.tmp/e2e.db
-        run: pnpm db:push
+        run: |
+          mkdir -p .tmp
+          pnpm db:push
 
       - name: Build production Next.js app
         env:
