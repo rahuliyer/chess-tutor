@@ -4,9 +4,9 @@ import { validateCoachResponseMoves } from "../coach-validator";
 describe("coach-validator deterministic SAN post-checker", () => {
   const startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-  it("accepts legal single moves, valid variations, and bare square prose references", () => {
+  it("accepts legal single moves, valid annotated variations, and bare square prose references", () => {
     const response =
-      "Developing with Nf3 fights for the center squares e5 and d4. A classic line is 1. e4 e5 2. Nf3 Nc6.";
+      "Developing with Nf3 fights for the center squares e5 and d4. A classic line is 1. e4! e5 2. Nf3 Nc6.";
     const result = validateCoachResponseMoves(startFen, response);
 
     expect(result.valid).toBe(true);

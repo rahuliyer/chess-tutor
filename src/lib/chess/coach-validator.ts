@@ -8,10 +8,10 @@ const SAN_TOKEN_REGEX =
   /(?<![A-Za-z0-9])(O-O-O|O-O|[KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?|[a-h]x[a-h][1-8](?:=[QRBN])?[+#]?|[a-h][1-8](?:=[QRBN])?[+#]?)(?![A-Za-z0-9=])/g;
 
 /**
- * Matches numbered variation sequences like "14. Bxf7+ Kxf7 15. Ng5+" or "1... e5 2. Nf3".
+ * Matches numbered variation sequences like "14. Bxf7+! Kxf7 15. Ng5+" or "1... e5 2. Nf3".
  */
 const VARIATION_REGEX =
-  /\b\d+\.(?:\.\.)?\s*(?:O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)(?:\s+(?:\d+\.(?:\.\.)?\s*)?(?:O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?))+/g;
+  /\b\d+\.(?:\.\.)?\s*(?:O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)[!?]{0,2}(?:\s+(?:\d+\.(?:\.\.)?\s*)?(?:O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)[!?]{0,2})+/g;
 
 export interface CoachValidationResult {
   valid: boolean;

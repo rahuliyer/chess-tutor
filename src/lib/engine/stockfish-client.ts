@@ -284,6 +284,16 @@ export class StockfishBrowserClient {
           if (best) {
             clearTimeout(timer);
             this.listeners.delete(onLine);
+            if (requestId !== this.activeRequestId) {
+              resolve({
+                bestMove: null,
+                ponder: null,
+                depth: 0,
+                score: { cp: 0, mate: null },
+                lines: [],
+              });
+              return;
+            }
             resolve(
               collectFinalEval(linesByRank, best.bestMove, best.ponder, terminalScore)
             );
