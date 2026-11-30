@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --surface-0: #0b1117;
+  --surface-1: #111923;
+  --surface-2: #182330;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent: #10b981;
+  --accent-strong: #059669;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body {
+  background-color: var(--surface-0);
+  color: var(--text-primary);
+  min-block-size: 100dvh;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.heading-fluid {
+  font-size: clamp(1.375rem, 1.1rem + 1.4vw, 2.25rem);
+  line-height: 1.2;
+}
+
+.board-touch-lock {
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
