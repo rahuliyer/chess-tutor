@@ -1,0 +1,96 @@
+name: Software Factory CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-fast:
+    name: Lint, Typecheck & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run fast verification gate
+        env:
+          TURSO_DATABASE_URL: file:.tmp/ci-unit.db
+          ALLOW_TEST_AUTH_BYPASS: "true"
+          LLM_PROVIDER: mock
+        run: pnpm verify:fast
+
+  build-and-e2e:
+    name: Production Build & Multi-Device E2E
+    runs-on: ubuntu-latest
+    needs: verify-fast
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Push Drizzle schema to ephemeral libSQL
+        env:
+          TURSO_DATABASE_URL: file:.tmp/e2e.db
+        run: |
+          mkdir -p .tmp
+          pnpm db:push
+
+      - name: Build production Next.js app
+        env:
+          TURSO_DATABASE_URL: file:.tmp/e2e.db
+          ALLOW_TEST_AUTH_BYPASS: "true"
+          LLM_PROVIDER: mock
+        run: pnpm build
+
+      - name: Run Multi-Device Playwright E2E
+        env:
+          TURSO_DATABASE_URL: file:.tmp/e2e.db
+          ALLOW_TEST_AUTH_BYPASS: "true"
+          LLM_PROVIDER: mock
+        run: pnpm test:e2e
+
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

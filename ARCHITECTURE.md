@@ -179,9 +179,13 @@ Additional utility tables:
 - `coach_cache(cache_key PK, response_json, created_at)`
 - `coach_messages(id PK, user_id FK, context_type, context_id, fen, role, content, created_at)`
 
-### 3.5 Authentication Boundary (`src/lib/auth.ts`, `src/middleware.ts`)
-- **Production:** Clerk (`@clerk/nextjs`) manages sign-in, sign-up, and sessions. `getCurrentUser()` resolves Clerk's `userId` to a Turso `users` row, auto-provisioning on first visit.
-- **Hermetic CI & Local Dev:** When `ALLOW_TEST_AUTH_BYPASS=true` is explicitly set (and Clerk keys are absent), `getCurrentUser()` returns a deterministic `test-learner` user in Turso so integration tests and Playwright E2E run hermetically.
+### 3.5 Authentication Boundary & Health Check (`src/lib/auth-config.ts`, `src/lib/auth.ts`, `src/middleware.ts`, `src/app/api/health/route.ts`)
+- **Edge-Safe Config Split (`src/lib/auth-config.ts`):** Pure environment checks (`isClerkConfigured()`, `isTestAuthBypassEnabled()`) live in `auth-config.ts` with zero Node/DB imports so Next.js Edge middleware never bundles `@libsql/client` or `node:fs`.
+- **Three Middleware & Auth States:**
+  1. **`clerk` (Production):** When both `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` are configured, `src/middleware.ts` enforces `clerkMiddleware()` on all non-public routes (public routes: `/`, `/sign-in(.*)`, `/sign-up(.*)`, `/api/health`) and `isTestAuthBypassEnabled()` always returns `false`. `getCurrentUser()` resolves Clerk's `userId` to a Turso `users` row, auto-provisioning on first visit.
+  2. **`bypass` (Hermetic CI & Local Dev):** When Clerk keys are absent and `ALLOW_TEST_AUTH_BYPASS=true`, middleware passes through via `NextResponse.next()`, `<ClerkProvider>` is omitted from `RootLayout`, and `getCurrentUser()` provisions/returns the deterministic `test-learner` user in Turso.
+  3. **`unconfigured` (Missing Keys, Bypass Disabled):** When Clerk keys are absent and `ALLOW_TEST_AUTH_BYPASS` is not `"true"`, middleware passes through without crashing while `getCurrentUser()` returns `null` so protected API handlers fail closed (`401 Unauthorized`).
+- **Health & Readiness Endpoint (`GET /api/health`):** Forces dynamic execution, runs `SELECT 1` against the active libSQL/Turso client via `checkDbHealth()`, and returns HTTP `200` with `{ status: "ok", db: "turso" | "sqlite", authMode, llmProvider, timestamp }` (or HTTP `500` on database connectivity failure).
 
 ### 3.6 Curriculum & Mastery Gate (`src/content/`)
 - 8 progressive levels (`level-1.ts` .. `level-8.ts`), **25 interactive multi-step lessons** (starting with Castling and En Passant in Level 1), and **80+ curated tactical & endgame puzzles**.
@@ -204,6 +208,6 @@ flowchart TD
     E2E -->|"All Green"| Merge["PR Ready for Codex Review & Merge"]
 ```
 
-- **`.github/workflows/ci.yml`:** Runs `verify-fast` and `build-and-e2e` on every push and PR, uploading Playwright traces and screenshots on failure.
-- **`.github/workflows/coach-eval.yml`:** Runs `pnpm verify:coach` on demand or schedule against a live LLM API key.
+- **`.github/workflows/ci.yml`:** Runs `verify-fast` and `build-and-e2e` on every push and PR, creating `.tmp/` before pushing the Drizzle schema to ephemeral libSQL and uploading Playwright traces and screenshots on failure.
 - **`.devcontainer/devcontainer.json`:** Provides a reproducible cloud container with Node, pnpm, and Playwright Chromium dependencies pre-installed.
+- *(Planned in LLM Coach PR)* **`.github/workflows/coach-eval.yml`:** Runs `pnpm verify:coach` on demand against a live LLM API key.
