@@ -250,6 +250,40 @@ export function extractPositionFacts(fen: string): PositionFacts {
 }
 
 /**
+ * Verifies a FEN is both syntactically valid in chess.js AND strictly legal:
+ * both kings exist and the side NOT to move is not already in check.
+ */
+export function assertStrictlyLegalFen(fen: string): Chess {
+  const chess = new Chess(fen);
+  const board = chess.board();
+  let whiteKing: Square | null = null;
+  let blackKing: Square | null = null;
+
+  for (let r = 0; r < 8; r++) {
+    for (let f = 0; f < 8; f++) {
+      const cell = board[r]?.[f];
+      if (!cell || cell.type !== "k") continue;
+      if (cell.color === "w") whiteKing = cell.square;
+      else blackKing = cell.square;
+    }
+  }
+
+  if (!whiteKing || !blackKing) {
+    throw new Error(`Illegal FEN (missing king): ${fen}`);
+  }
+
+  const mover = chess.turn();
+  const opponentKing = mover === "w" ? blackKing : whiteKing;
+  if (chess.isAttacked(opponentKing, mover)) {
+    throw new Error(
+      `Illegal FEN (opponent king on ${opponentKing} is already in check on ${mover}'s turn): ${fen}`
+    );
+  }
+
+  return chess;
+}
+
+/**
  * Converts a sequence of UCI moves (e.g. ["e2e4", "e7e5", "g1f3"]) into SAN
  * strings grounded against a starting FEN using chess.js.
  */

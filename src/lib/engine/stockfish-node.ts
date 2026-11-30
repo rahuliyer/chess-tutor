@@ -1,4 +1,4 @@
-import { Chess } from "chess.js";
+import { assertStrictlyLegalFen } from "@/lib/chess/position-facts";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createRequire } from "node:module";
 import readline from "node:readline";
@@ -94,7 +94,7 @@ export class StockfishNodeEngine {
     options: NodeEvalOptions = {}
   ): Promise<UciEvalResult> {
     // Fail fast on illegal FENs and handle terminal positions directly
-    const chess = new Chess(fen);
+    const chess = assertStrictlyLegalFen(fen);
     if (chess.isCheckmate()) {
       return Promise.resolve({
         bestMove: null,
