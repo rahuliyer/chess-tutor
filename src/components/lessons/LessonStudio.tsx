@@ -20,6 +20,7 @@ import {
   type BoardArrow,
   type BoardMoveEvent,
 } from "@/components/board/ChessBoard";
+import { CoachPanel } from "@/components/coach/CoachPanel";
 import type { LessonStep } from "@/content/types";
 import type {
   LessonWithProgress,
@@ -373,6 +374,7 @@ export function LessonStudio({
         </div>
 
         {/* Right/Bottom: Step Card & Above-the-Fold Touch Controls */}
+        <div className="flex flex-col gap-3">
         <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:gap-3 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -591,6 +593,16 @@ export function LessonStudio({
             </p>
           )}
         </section>
+
+        <CoachPanel
+          fen={boardFen}
+          levelId={level.id}
+          contextType="lesson"
+          contextId={`${lesson.id}-${step.id}`}
+          bestMoveUci={step.expectedMoves?.[0] ?? null}
+          compact={true}
+        />
+        </div>
       </div>
     </div>
   );
