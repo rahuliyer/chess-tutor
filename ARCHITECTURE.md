@@ -1,0 +1,209 @@
+# ARCHITECTURE.md — Chess Tutor System Architecture
+
+This document is the living technical blueprint for **Chess Tutor** (GPL-3.0). Keep it updated whenever system boundaries, routes, database tables, or engine/coaching contracts evolve.
+
+## 1. High-Level System Topology
+
+```mermaid
+flowchart LR
+    subgraph Browser["Phone, iPad & Desktop Client (Next.js App Router + React)"]
+        UI["Touch-First Chessground Board & Study Studio"]
+        ChessJS["chess.js (Rules & SAN/FEN)"]
+        Facts["Position Fact Extractor"]
+        SF["Stockfish WASM (Web Worker)"]
+        UI --> ChessJS
+        UI --> SF
+        ChessJS --> Facts
+    end
+
+    subgraph Server["Next.js Route Handlers & Middleware"]
+        Auth["Clerk Auth / Test-Bypass Adapter"]
+        CoachAPI["/api/coach/* (Explain, Hint, Ask, Report)"]
+        Validator["Deterministic Legal-Move Post-Check"]
+        ProgressAPI["/api/levels, /api/puzzles, /api/games"]
+        Adapter["Vercel AI SDK Factory (Google / OpenAI / Anthropic / OpenRouter / Mock)"]
+        Auth --> CoachAPI
+        Auth --> ProgressAPI
+        CoachAPI --> Adapter
+        Adapter --> Validator
+    end
+
+    subgraph Storage["Turso (libSQL + Drizzle ORM)"]
+        DB[("Cloud Turso (Prod) / Ephemeral libSQL File (CI)")]
+    end
+
+    UI -->|"FEN + Stockfish PV + Verified Facts"| CoachAPI
+    UI --> ProgressAPI
+    CoachAPI <--> DB
+    ProgressAPI <--> DB
+```
+
+## 2. Mobile & iPad-First Responsive Architecture
+
+Phones and iPads are the primary target form factors (desktop is supported cleanly as a secondary modality):
+
+- **Phone Portrait (`< 768px`, e.g., `390x844`):** Compact sticky header + fixed bottom tab bar (`Roadmap`, `Puzzles`, `Sparring`, `Play`). The board sizes to `min(100vw - 16px, 50dvh)` with a horizontal `EvalBar` and a compact Coach/CTA panel directly below so board and primary coaching controls fit above the fold.
+- **iPad Portrait (`768px-1023px`, e.g., `820x1180`):** Large centered board (`min(82vw, 56dvh)`), horizontal `EvalBar`, bottom navigation bar, and a two-column Coach + Moves tray below.
+- **iPad Landscape & Desktop (`>= 1024px`, e.g., `1180x820`, `1280x800`):** Split study studio with large square board + vertical `EvalBar` on the left and scrollable Coach / Moves / Ask panel on the right.
+- **Touch Ergonomics:** `touch-action: none` on the board prevents scroll interference during piece dragging; both tap-to-move and drag-and-drop are first-class; an explicit **Draw Arrows** toggle enables touch/Apple Pencil calculation arrows without right-click; all controls maintain >= 44×44px touch targets and `100dvh` + `env(safe-area-inset-bottom)`.
+
+## 3. Core Subsystems
+
+### 3.1 Board UI & Chess Rules (`src/components/board/`, `src/lib/chess/`)
+- **Board Engine:** Lichess `@lichess-org/chessground` wrapped in `ChessBoard.tsx` with local `cburnett` SVG piece sprites (`public/pieces/cburnett/`).
+- **Tutoring Overlays:** Coach hints/threats use `drawable.autoShapes`; move-quality badges (`!!`, `!`, `?!`, `?`, `??`) render via a synchronized React overlay layer; adaptive `EvalBar.tsx` switches between horizontal (phone/iPad portrait) and vertical (iPad landscape/desktop).
+- **Rules Ground Truth:** `chess.js` executes identically client-side and server-side for move legality, SAN/UCI conversion, FEN parsing, and PGN import.
+
+### 3.2 Stockfish WASM Engine (`src/lib/engine/`, `public/stockfish/`)
+- **Browser Worker (`stockfish-client.ts`):** Runs single-threaded Stockfish lite WASM inside a Web Worker (no `SharedArrayBuffer` / COOP-COEP constraints), with request-ID cancellation and MultiPV evaluation.
+- **Elo Calibration (`getCalibratedBotMove`):** Combines UCI `UCI_LimitStrength` + `UCI_Elo` (and controlled MultiPV candidate sampling for lower levels) so 700–1600 Elo bots play natural, human-like games.
+- **Node Engine Runner (`stockfish-node.ts`):** Runs Stockfish in Node for deterministic engine tests and `scripts/verify-puzzles.ts`.
+
+### 3.3 Grounded Hybrid LLM Coaching Pipeline (`src/lib/coach/`, `src/app/api/coach/`)
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Client as Board + chess.js + Stockfish
+    participant API as /api/coach/*
+    participant Cache as Turso coach_cache
+    participant LLM as Vercel AI SDK Provider
+    participant Validator as coach-validator.ts
+
+    User->>Client: Plays move / requests hint / asks "Why didn't Bxd5 work?"
+    Client->>Client: Run Stockfish MultiPV + extract PositionFacts (hanging pieces, king safety, SAN PVs)
+    Client->>API: POST verified packet (FEN, facts, PVs, levelId, question)
+    API->>Cache: Lookup deterministic cache key
+    alt Cache Hit
+        Cache-->>API: Cached verified response
+    else Cache Miss
+        API->>LLM: Level-calibrated prompt grounded strictly in packet
+        LLM-->>API: Generated coaching text / structured JSON
+        API->>Validator: Verify all cited SAN moves are legal in chess.js
+        API->>Cache: Persist verified response
+    end
+    API-->>User: Stream coaching explanation + clickable variation arrows
+```
+
+- **Swappable Provider Factory (`src/lib/coach/provider.ts`):** Uses the Vercel AI SDK (`ai`) so changing `LLM_PROVIDER` and `LLM_MODEL` switches between `google`, `openai`, `anthropic`, `openrouter`, and deterministic `mock`.
+- **Deterministic `mock` Provider:** Synthesizes realistic, grounded coaching responses directly from verified `PositionFacts` and Stockfish PVs for 100% hermetic CI/E2E verification.
+- **Deterministic Post-Check (`src/lib/chess/coach-validator.ts`):** Validates SAN move tokens referenced in coach responses against legal moves in `chess.js`.
+
+### 3.4 Database Schema & Persistence (`src/db/`)
+Powered by **Turso (libSQL)** + **Drizzle ORM** (`@libsql/client`):
+
+```mermaid
+erDiagram
+    users ||--o{ user_lesson_progress : tracks
+    users ||--o{ user_puzzle_srs : schedules
+    users ||--o{ games : plays
+    users ||--o{ coach_messages : asks
+    levels ||--o{ lessons : contains
+    levels ||--o{ puzzles : contains
+    levels ||--o{ games : calibrates
+    lessons ||--o{ user_lesson_progress : records
+    puzzles ||--o{ user_puzzle_srs : records
+
+    users {
+        text id PK
+        text clerk_id UK
+        text name
+        text email
+        integer estimated_elo
+        integer current_level_id
+        boolean unlock_all_levels
+        integer created_at
+    }
+    levels {
+        integer id PK
+        text slug UK
+        integer order_index
+        text title
+        integer elo_min
+        integer elo_max
+        text description
+        text objectives_json
+        text mastery_criteria_json
+        text sparring_config_json
+    }
+    lessons {
+        text id PK
+        integer level_id FK
+        integer order_index
+        text slug UK
+        text title
+        text summary
+        integer estimated_minutes
+        text steps_json
+    }
+    puzzles {
+        text id PK
+        integer level_id FK
+        text title
+        text fen
+        text solution_moves_json
+        integer rating
+        text motifs_json
+        text explanation
+    }
+    user_puzzle_srs {
+        text user_id FK
+        text puzzle_id FK
+        real ease_factor
+        integer interval_days
+        integer repetitions
+        integer next_review_at
+        integer attempts
+        integer solved_count
+        text last_result
+    }
+    games {
+        text id PK
+        text user_id FK
+        text mode
+        integer level_id FK
+        text player_color
+        integer bot_elo
+        text pgn
+        text result
+        real accuracy_white
+        real accuracy_black
+        real acpl
+        text analysis_json
+        text coach_report_json
+        integer created_at
+    }
+```
+
+Additional utility tables:
+- `coach_cache(cache_key PK, response_json, created_at)`
+- `coach_messages(id PK, user_id FK, context_type, context_id, fen, role, content, created_at)`
+
+### 3.5 Authentication Boundary (`src/lib/auth.ts`, `src/middleware.ts`)
+- **Production:** Clerk (`@clerk/nextjs`) manages sign-in, sign-up, and sessions. `getCurrentUser()` resolves Clerk's `userId` to a Turso `users` row, auto-provisioning on first visit.
+- **Hermetic CI & Local Dev:** When `ALLOW_TEST_AUTH_BYPASS=true` is explicitly set (and Clerk keys are absent), `getCurrentUser()` returns a deterministic `test-learner` user in Turso so integration tests and Playwright E2E run hermetically.
+
+### 3.6 Curriculum & Mastery Gate (`src/content/`)
+- 8 progressive levels (`level-1.ts` .. `level-8.ts`), **25 interactive multi-step lessons** (starting with Castling and En Passant in Level 1), and **80+ curated tactical & endgame puzzles**.
+- **Mastery Gate per Level:**
+  - Complete all interactive lessons in the level
+  - >= 75% solve accuracy across >= 8 level puzzles
+  - **Win** at least 1 sparring game against that level's bot
+- Every completed sparring, free-play, or imported game transitions into `/games/[id]` for full move-by-move review, improvement takeaways, and 1-click curriculum recommendations.
+
+## 4. Cloud Software Factory & Verification Architecture
+
+```mermaid
+flowchart TD
+    Edit["Code / Curriculum Change"] --> Fast["pnpm verify:fast"]
+    Fast --> Lint["ESLint + tsc --noEmit"]
+    Fast --> Unit["Vitest: Chess Logic, Coach Grounding, DB Integration, Curriculum Legality"]
+    Fast --> Audit["Stockfish Node Auditor: Puzzle Optimality & Uniqueness"]
+    Fast --> Build["pnpm build (Next.js Production Bundle)"]
+    Build --> E2E["pnpm test:e2e (Playwright: Phone + iPad Portrait/Landscape + Desktop)"]
+    E2E -->|"All Green"| Merge["PR Ready for Codex Review & Merge"]
+```
+
+- **`.github/workflows/ci.yml`:** Runs `verify-fast` and `build-and-e2e` on every push and PR, uploading Playwright traces and screenshots on failure.
+- **`.github/workflows/coach-eval.yml`:** Runs `pnpm verify:coach` on demand or schedule against a live LLM API key.
+- **`.devcontainer/devcontainer.json`:** Provides a reproducible cloud container with Node, pnpm, and Playwright Chromium dependencies pre-installed.

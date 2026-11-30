@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+
+# Local SQLite / libSQL databases & temporary files
+*.db
+*.db-shm
+*.db-wal
+.tmp/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Testing & Playwright artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# OS / Editor
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
