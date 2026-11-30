@@ -34,4 +34,20 @@ describe("coach-validator deterministic SAN post-checker", () => {
     expect(result.valid).toBe(true);
     expect(result.legalMoves).toContain("O-O");
   });
+
+  it("flags illegal natural-language pawn move instructions while allowing legal ones", () => {
+    const illegal = validateCoachResponseMoves(
+      startFen,
+      "Advance your pawn to e5 to take the center immediately."
+    );
+    expect(illegal.valid).toBe(false);
+    expect(illegal.illegalMoves).toContain("e5");
+
+    const legal = validateCoachResponseMoves(
+      startFen,
+      "Advance your pawn to e4 to claim the center."
+    );
+    expect(legal.valid).toBe(true);
+    expect(legal.legalMoves).toContain("e4");
+  });
 });

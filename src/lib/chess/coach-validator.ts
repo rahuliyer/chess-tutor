@@ -31,10 +31,17 @@ function stripAnnotationGlyphs(token: string): string {
  */
 function isBareSquareMention(text: string, matchIndex: number, token: string): boolean {
   if (!/^[a-h][1-8]$/.test(token)) return false;
-  const preceding = text.slice(Math.max(0, matchIndex - 24), matchIndex).toLowerCase();
-  return /\b(on|to|at|from|square|squares|file|rank|diagonal|outpost|weak|control|controls|defend|defends|protect|protects|attack|attacks|target|targets|the)\s+`?$/.test(
+  const preceding = text.slice(Math.max(0, matchIndex - 32), matchIndex).toLowerCase();
+
+  // Explicit pawn-move instructions ("advance your pawn to e5", "push a pawn to d5", "move your pawn to e5")
+  // must be validated as pawn moves, not skipped as square references.
+  if (/\b(?:pawn|push|advance)\b[^.?!,;:]{0,16}\bto\s+`?$/.test(preceding)) {
+    return false;
+  }
+
+  return /\b(on|at|from|square|squares|file|rank|diagonal|outpost|weak|control|controls|defend|defends|protect|protects|attack|attacks|target|targets|the)\s+`?$/.test(
     preceding
-  );
+  ) || /\b(?:knight|bishop|rook|queen|king)\s+to\s+`?$/.test(preceding);
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   collectFinalEval,
   parseUciBestMoveLine,
   parseUciInfoLine,
+  parseUciTerminalScore,
   sideToMoveFromFen,
   type UciEvalResult,
   type UciPvLine,
@@ -198,11 +199,41 @@ export class StockfishBrowserClient {
     fen: string,
     options: BrowserEvalOptions = {}
   ): Promise<UciEvalResult> {
+    const chess = new Chess(fen);
+    if (chess.isCheckmate()) {
+      return Promise.resolve({
+        bestMove: null,
+        ponder: null,
+        depth: 0,
+        score: { cp: null, mate: chess.turn() === "w" ? -1 : 1 },
+        lines: [],
+      });
+    }
+    if (chess.isDraw()) {
+      return Promise.resolve({
+        bestMove: null,
+        ponder: null,
+        depth: 0,
+        score: { cp: 0, mate: null },
+        lines: [],
+      });
+    }
+
     const requestId = ++this.activeRequestId;
     this.post("stop");
 
     const run = async (): Promise<UciEvalResult> => {
       await this.init();
+      if (requestId !== this.activeRequestId) {
+        return {
+          bestMove: null,
+          ponder: null,
+          depth: 0,
+          score: { cp: 0, mate: null },
+          lines: [],
+        };
+      }
+
       const depth = options.depth ?? 12;
       const multiPv = options.multiPv ?? 1;
       const sideToMove = sideToMoveFromFen(fen);
@@ -226,6 +257,7 @@ export class StockfishBrowserClient {
 
       this.post(`position fen ${fen}`);
       const linesByRank = new Map<number, UciPvLine>();
+      let terminalScore: EngineScore | null = null;
 
       return new Promise<UciEvalResult>((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -243,11 +275,18 @@ export class StockfishBrowserClient {
             }
             return;
           }
+          const parsedTerminal = parseUciTerminalScore(line, sideToMove);
+          if (parsedTerminal) {
+            terminalScore = parsedTerminal;
+            return;
+          }
           const best = parseUciBestMoveLine(line);
           if (best) {
             clearTimeout(timer);
             this.listeners.delete(onLine);
-            resolve(collectFinalEval(linesByRank, best.bestMove, best.ponder));
+            resolve(
+              collectFinalEval(linesByRank, best.bestMove, best.ponder, terminalScore)
+            );
           }
         };
 
@@ -281,14 +320,25 @@ export class StockfishBrowserClient {
       return selectCalibratedCandidate(result.lines, clampedElo, sideToMove);
     }
 
+    const requestId = ++this.activeRequestId;
+    this.post("stop");
+
     const run = async (): Promise<string | null> => {
       await this.init();
+      if (requestId !== this.activeRequestId) {
+        return null;
+      }
+
       this.post("setoption name MultiPV value 1");
       this.post("setoption name UCI_LimitStrength value true");
       this.post(`setoption name UCI_Elo value ${clampedElo}`);
       const ready = this.waitForLine("readyok");
       this.post("isready");
       await ready;
+
+      if (requestId !== this.activeRequestId) {
+        return null;
+      }
 
       this.post(`position fen ${fen}`);
 
@@ -304,6 +354,10 @@ export class StockfishBrowserClient {
           if (best) {
             clearTimeout(timer);
             this.listeners.delete(onLine);
+            if (requestId !== this.activeRequestId) {
+              resolve(null);
+              return;
+            }
             resolve(best.bestMove);
           }
         };

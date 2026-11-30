@@ -2,10 +2,12 @@ import { Chess } from "chess.js";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createRequire } from "node:module";
 import readline from "node:readline";
+import type { EngineScore } from "@/lib/chess/eval-utils";
 import {
   collectFinalEval,
   parseUciBestMoveLine,
   parseUciInfoLine,
+  parseUciTerminalScore,
   sideToMoveFromFen,
   type UciEvalResult,
   type UciPvLine,
@@ -91,8 +93,26 @@ export class StockfishNodeEngine {
     fen: string,
     options: NodeEvalOptions = {}
   ): Promise<UciEvalResult> {
-    // Fail fast on illegal FENs (e.g. opponent king already in check)
-    new Chess(fen);
+    // Fail fast on illegal FENs and handle terminal positions directly
+    const chess = new Chess(fen);
+    if (chess.isCheckmate()) {
+      return Promise.resolve({
+        bestMove: null,
+        ponder: null,
+        depth: 0,
+        score: { cp: null, mate: chess.turn() === "w" ? -1 : 1 },
+        lines: [],
+      });
+    }
+    if (chess.isDraw()) {
+      return Promise.resolve({
+        bestMove: null,
+        ponder: null,
+        depth: 0,
+        score: { cp: 0, mate: null },
+        lines: [],
+      });
+    }
 
     const run = async (): Promise<UciEvalResult> => {
       await this.init();
@@ -106,6 +126,7 @@ export class StockfishNodeEngine {
       this.send(`position fen ${fen}`);
 
       const linesByRank = new Map<number, UciPvLine>();
+      let terminalScore: EngineScore | null = null;
 
       return new Promise<UciEvalResult>((resolve, reject) => {
         const timer = setTimeout(() => {
@@ -124,11 +145,19 @@ export class StockfishNodeEngine {
             return;
           }
 
+          const parsedTerminal = parseUciTerminalScore(line, sideToMove);
+          if (parsedTerminal) {
+            terminalScore = parsedTerminal;
+            return;
+          }
+
           const best = parseUciBestMoveLine(line);
           if (best) {
             clearTimeout(timer);
             this.listeners.delete(onLine);
-            resolve(collectFinalEval(linesByRank, best.bestMove, best.ponder));
+            resolve(
+              collectFinalEval(linesByRank, best.bestMove, best.ponder, terminalScore)
+            );
           }
         };
 

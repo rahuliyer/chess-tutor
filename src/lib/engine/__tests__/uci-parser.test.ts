@@ -2,8 +2,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { selectCalibratedCandidate } from "../stockfish-client";
 import { StockfishNodeEngine } from "../stockfish-node";
 import {
+  collectFinalEval,
   parseUciBestMoveLine,
   parseUciInfoLine,
+  parseUciTerminalScore,
   sideToMoveFromFen,
 } from "../uci-parser";
 
@@ -72,5 +74,22 @@ describe("UCI parser & Stockfish 19 Node engine", () => {
     });
     expect(result.bestMove).toBe("b5c7");
     expect(result.score.cp ?? 1000).toBeGreaterThan(300);
+  });
+
+  it("preserves terminal checkmate scores without a PV", async () => {
+    const terminalBlackMated = parseUciTerminalScore(
+      "info depth 0 score mate 0",
+      "b"
+    );
+    expect(terminalBlackMated).toEqual({ cp: null, mate: 1 });
+    expect(
+      collectFinalEval(new Map(), null, null, terminalBlackMated).score
+    ).toEqual({ cp: null, mate: 1 });
+
+    // Already checkmated position (Black king mated on g8 by Re8#)
+    const matedFen = "4R1k1/5ppp/8/8/8/8/8/6K1 b - - 1 1";
+    const result = await engine.evaluatePosition(matedFen, { depth: 8 });
+    expect(result.bestMove).toBeNull();
+    expect(result.score).toEqual({ cp: null, mate: 1 });
   });
 });

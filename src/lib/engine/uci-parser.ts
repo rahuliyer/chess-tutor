@@ -68,6 +68,36 @@ export function parseUciInfoLine(
   };
 }
 
+/**
+ * Parses terminal UCI info lines that contain a score without a PV, such as
+ * `info depth 0 score mate 0` (side-to-move is already checkmated) or
+ * `info depth 0 score cp 0` (stalemate / draw).
+ */
+export function parseUciTerminalScore(
+  line: string,
+  sideToMove: "w" | "b"
+): EngineScore | null {
+  if (!line.startsWith("info ") || line.includes(" pv ")) {
+    return null;
+  }
+  const scoreMatch = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+  if (!scoreMatch) {
+    return null;
+  }
+  const scoreType = scoreMatch[1];
+  const rawScore = Number(scoreMatch[2]);
+  const sign = sideToMove === "w" ? 1 : -1;
+
+  if (scoreType === "mate") {
+    if (rawScore === 0) {
+      // Side to move is checkmated: opponent has delivered mate.
+      return { cp: null, mate: sideToMove === "w" ? -1 : 1 };
+    }
+    return { cp: null, mate: rawScore * sign };
+  }
+  return { cp: rawScore * sign, mate: null };
+}
+
 export function parseUciBestMoveLine(
   line: string
 ): { bestMove: string | null; ponder: string | null } | null {
@@ -95,12 +125,14 @@ export function sideToMoveFromFen(fen: string): "w" | "b" {
 
 /**
  * Aggregates streamed UCI `info` lines by multipv index, keeping the deepest
- * evaluation for each PV rank.
+ * evaluation for each PV rank. Falls back to `terminalScore` for checkmated or
+ * drawn positions that emit no PV.
  */
 export function collectFinalEval(
   linesByRank: Map<number, UciPvLine>,
   bestMove: string | null,
-  ponder: string | null
+  ponder: string | null,
+  terminalScore?: EngineScore | null
 ): UciEvalResult {
   const sorted = Array.from(linesByRank.values()).sort(
     (a, b) => a.multipv - b.multipv
@@ -111,7 +143,7 @@ export function collectFinalEval(
     bestMove: bestMove ?? top?.pv[0] ?? null,
     ponder,
     depth: top?.depth ?? 0,
-    score: top?.score ?? { cp: 0, mate: null },
+    score: top?.score ?? terminalScore ?? { cp: 0, mate: null },
     lines: sorted,
   };
 }
