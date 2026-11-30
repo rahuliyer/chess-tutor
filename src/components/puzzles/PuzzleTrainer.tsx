@@ -81,6 +81,7 @@ export function PuzzleTrainer({
     "solving"
   );
   const [hintTier, setHintTier] = useState<0 | 1 | 2 | 3>(0);
+  const [totalHintsUsed, setTotalHintsUsed] = useState(0);
   const [wrongMoves, setWrongMoves] = useState(0);
   const [feedback, setFeedback] = useState<{
     kind: "success" | "error" | "hint";
@@ -117,6 +118,7 @@ export function PuzzleTrainer({
       setPly(0);
       setStatus("solving");
       setHintTier(0);
+      setTotalHintsUsed(0);
       setWrongMoves(0);
       setFeedback(null);
       setSrsSummary(null);
@@ -219,7 +221,7 @@ export function PuzzleTrainer({
           kind: "success",
           text: `Solved with ${move.san}! ${puzzle.explanation}`,
         });
-        void persistAttempt(puzzle.id, true, hintTier, wrongMoves);
+        void persistAttempt(puzzle.id, true, totalHintsUsed, wrongMoves);
         return;
       }
 
@@ -244,11 +246,11 @@ export function PuzzleTrainer({
     },
     [
       clearPendingTimer,
-      hintTier,
       persistAttempt,
       ply,
       puzzle,
       status,
+      totalHintsUsed,
       wrongMoves,
     ]
   );
@@ -256,6 +258,9 @@ export function PuzzleTrainer({
   const handleHint = useCallback(() => {
     if (!puzzle || status !== "solving") return;
     const nextTier = Math.min(3, hintTier + 1) as 1 | 2 | 3;
+    if (nextTier > hintTier) {
+      setTotalHintsUsed((prev) => prev + 1);
+    }
     setHintTier(nextTier);
 
     const expectedUci = puzzle.solutionMoves[ply] ?? puzzle.solutionMoves[0];
@@ -303,16 +308,21 @@ export function PuzzleTrainer({
       kind: "hint",
       text: `Solution: ${sanLine.join(" ")}. ${puzzle.explanation}`,
     });
-    void persistAttempt(puzzle.id, false, Math.max(hintTier, 3), wrongMoves + 1);
+    void persistAttempt(
+      puzzle.id,
+      false,
+      Math.max(totalHintsUsed, 3),
+      wrongMoves + 1
+    );
   }, [
     boardFen,
     clearPendingTimer,
-    hintTier,
     lastMove,
     persistAttempt,
     ply,
     puzzle,
     status,
+    totalHintsUsed,
     wrongMoves,
   ]);
 

@@ -241,12 +241,12 @@ export const LEVEL_2: LevelDef = {
     {
       id: "p2-2",
       levelId: 2,
-      title: "Smothered Mate in the Opening",
-      fen: "r1bqkb1r/pppp1ppp/2n5/4n3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 4",
+      title: "Punish an Undefended Central Knight",
+      fen: "rnbqkb1r/pppp1ppp/8/4n3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 4",
       solutionMoves: ["f3e5"],
       rating: 760,
       motifs: ["hanging_piece", "opening_principles"],
-      explanation: "Black jumped the knight prematurely; Nxe5 wins a free piece if undefended — let Stockfish audit!",
+      explanation: "Black jumped the knight into the center without support; Nxe5 wins a free piece cleanly.",
       goal: "win",
     },
     {

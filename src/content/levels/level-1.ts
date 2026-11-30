@@ -236,7 +236,7 @@ export const LEVEL_1: LevelDef = {
           title: "Loose Pieces Drop Off (LPDO)",
           instruction:
             "The fastest way to climb from 600 to 900 Elo is eliminating one-move blunders. Memorize the piece scale: Pawn = 1, Knight = 3, Bishop = 3, Rook = 5, Queen = 9.",
-          fen: "r1bqkb1r/pppp1ppp/2n5/4n3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
+          fen: "rnbqkb1r/pppp1ppp/8/4n3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
           orientation: "white",
           arrows: [{ orig: "f3", dest: "e5", brush: "green" }],
           explanation:
@@ -248,7 +248,7 @@ export const LEVEL_1: LevelDef = {
           title: "Punish an Undefended Piece",
           instruction:
             "Black left a minor piece completely undefended in the center. Capture the free piece!",
-          fen: "r1bqkb1r/pppp1ppp/2n5/4n3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
+          fen: "rnbqkb1r/pppp1ppp/8/4n3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
           orientation: "white",
           expectedMoves: ["f3e5"],
           wrongMoveHint:
@@ -409,7 +409,7 @@ export const LEVEL_1: LevelDef = {
       id: "p1-4",
       levelId: 1,
       title: "Free Center Knight",
-      fen: "r1bqkb1r/pppp1ppp/2n5/4n3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
+      fen: "rnbqkb1r/pppp1ppp/8/4n3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 5",
       solutionMoves: ["f3e5"],
       rating: 630,
       motifs: ["hanging_piece"],

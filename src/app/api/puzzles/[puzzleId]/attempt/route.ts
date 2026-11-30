@@ -6,8 +6,8 @@ import { recordPuzzleAttempt } from "@/lib/curriculum-progress";
 
 const AttemptBodySchema = z.object({
   solved: z.boolean(),
-  hintsUsed: z.number().int().min(0).max(10).optional().default(0),
-  wrongMoves: z.number().int().min(0).max(20).optional().default(0),
+  hintsUsed: z.number().int().min(0).optional().default(0),
+  wrongMoves: z.number().int().min(0).optional().default(0),
 });
 
 export async function POST(
