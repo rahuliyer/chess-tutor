@@ -58,6 +58,7 @@ export function CoachPanel({
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const mountedRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
   const onAnswerReceivedRef = useRef(onAnswerReceived);
 
   useEffect(() => {
@@ -68,6 +69,8 @@ export function CoachPanel({
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      abortRef.current?.abort();
+      abortRef.current = null;
     };
   }, []);
 
@@ -84,10 +87,14 @@ export function CoachPanel({
     };
     setMessages((prev) => [...prev, userMsg]);
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
       const res = await fetch("/api/coach/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           fen,
           question: trimmed,
@@ -98,7 +105,7 @@ export function CoachPanel({
           pvUci,
         }),
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || controller.signal.aborted) return;
       if (!res.ok) {
         setMessages((prev) => [
           ...prev,
@@ -112,7 +119,7 @@ export function CoachPanel({
         return;
       }
       const data = (await res.json()) as { answer: string };
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || controller.signal.aborted) return;
       onAnswerReceivedRef.current?.();
       setMessages((prev) => [
         ...prev,
@@ -123,7 +130,7 @@ export function CoachPanel({
         },
       ]);
     } catch {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || controller.signal.aborted) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -133,6 +140,9 @@ export function CoachPanel({
         },
       ]);
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       if (mountedRef.current) {
         setAsking(false);
       }

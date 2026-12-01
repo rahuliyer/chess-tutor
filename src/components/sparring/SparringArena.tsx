@@ -106,6 +106,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
   const [savedGameId, setSavedGameId] = useState<string | null>(null);
   const [savingGame, setSavingGame] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [coachSessionKey, setCoachSessionKey] = useState(0);
   const [pendingSavePayload, setPendingSavePayload] = useState<{
     finalResult: "win" | "loss" | "draw";
     pgnText: string;
@@ -367,6 +368,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       setSavingGame(false);
       setSaveError(null);
       setPendingSavePayload(null);
+      setCoachSessionKey((prev) => prev + 1);
       setCoachNote({
         kind: "info",
         title: `Level ${nextLevel.orderIndex} Sparring (${nextLevel.sparringConfig.targetElo} Elo)`,
@@ -971,6 +973,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
           {/* Grounded AI Coach Panel */}
           <CoachPanel
+            key={`sparring-${activeLevel.id}-${coachSessionKey}`}
             fen={fen}
             levelId={activeLevel.id}
             contextType="sparring"

@@ -595,6 +595,7 @@ export function LessonStudio({
         </section>
 
         <CoachPanel
+          key={`${lesson.id}-${step.id}`}
           fen={boardFen}
           levelId={level.id}
           contextType="lesson"
