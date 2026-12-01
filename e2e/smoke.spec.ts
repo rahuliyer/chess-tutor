@@ -223,8 +223,130 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
     await reviewLink.click();
     await expect(page).toHaveURL(/\/games\/gm_/);
     await expect(
-      page.getByRole("heading", { name: /Saved Game Record/i })
+      page.getByRole("heading", { name: /Post-Game Blunder Review/i })
     ).toBeVisible();
+    await expect(page.getByTestId("review-empty-moves")).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  });
+
+  test("boots Free Play bot, imports a blunder PGN, runs full Stockfish 19 post-game analysis with Eval Graph and Coach Report Card, and persists across reload", async ({
+    page,
+  }, testInfo) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    const serverErrors: string[] = [];
+
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("response", (res) => {
+      if (res.status() >= 500) {
+        serverErrors.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    const isPortraitTouchLayout =
+      testInfo.project.name === "phone-portrait" ||
+      testInfo.project.name === "ipad-portrait";
+    const viewportHeight = page.viewportSize()!.height;
+    const bottomClearance = isPortraitTouchLayout ? 60 : 0;
+
+    // 1. Free Play & PGN Import hub
+    await page.goto("/play");
+    await expect(page.getByTestId("chess-board-container")).toBeVisible();
+    await expect(page.getByTestId("freeplay-engine-status")).toContainText(
+      /Stockfish 19/i,
+      { timeout: 15000 }
+    );
+
+    const playOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(playOverflow).toBe(false);
+
+    const freeplayControlsBox = await page
+      .getByTestId("freeplay-primary-controls")
+      .boundingBox();
+    expect(freeplayControlsBox).not.toBeNull();
+    expect(
+      freeplayControlsBox!.y + freeplayControlsBox!.height
+    ).toBeLessThanOrEqual(viewportHeight - bottomClearance);
+
+    // 2. Import 1-tap sample blunder PGN and jump to Post-Game Blunder Review
+    await page.getByTestId("play-tab-import").click();
+    await page.getByTestId("pgn-load-sample").click();
+    await page.getByTestId("pgn-import-submit").click();
+
+    await expect(page).toHaveURL(/\/games\/gm_/, { timeout: 10000 });
+    await expect(
+      page.getByRole("heading", { name: /Post-Game Blunder Review/i })
+    ).toBeVisible();
+
+    // 3. Wait for browser Stockfish 19 WASM to complete full-game analysis & render Eval Graph + Coach Report Card
+    await expect(page.getByTestId("eval-graph")).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(page.getByTestId("review-player-accuracy")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByTestId("review-improvements-list")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByTestId("recommended-study-list")).toBeVisible({
+      timeout: 15000,
+    });
+
+    const reviewOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(reviewOverflow).toBe(false);
+
+    // Verify board + primary stepper controls fit above the fold without scrolling
+    const reviewControlsBox = await page
+      .getByTestId("review-primary-controls")
+      .boundingBox();
+    expect(reviewControlsBox).not.toBeNull();
+    expect(
+      reviewControlsBox!.y + reviewControlsBox!.height
+    ).toBeLessThanOrEqual(viewportHeight - bottomClearance);
+
+    // 4. Scroll Eval Graph clearly into view (away from fixed mobile bottom nav) and click ply 7 (4. Nxe5?? blunder)
+    await page
+      .getByTestId("eval-graph")
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.getByTestId("eval-graph-ply-7").click();
+    await expect(page.getByTestId("review-ply-indicator")).toContainText(
+      "7/10"
+    );
+    await expect(page.getByTestId("review-move-summary")).toBeVisible();
+
+    // Step back cleanly with Prev button
+    await page.getByTestId("review-prev-button").click();
+    await expect(page.getByTestId("review-ply-indicator")).toContainText(
+      "6/10"
+    );
+
+    // 5. Ask AI Coach a grounded post-game question
+    await page
+      .getByTestId("coach-ask-input")
+      .fill("What was the best move here?");
+    await page.getByTestId("coach-ask-submit").click();
+    await expect(page.getByTestId("coach-messages")).toBeVisible({
+      timeout: 10000,
+    });
+
+    // 6. Reload and verify persisted analysis & Coach Report Card load directly from Turso
+    await page.reload();
+    await expect(page.getByTestId("eval-graph")).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByTestId("review-improvements-list")).toBeVisible({
+      timeout: 10000,
+    });
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
