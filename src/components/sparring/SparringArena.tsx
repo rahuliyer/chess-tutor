@@ -105,6 +105,14 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
   const [resultReason, setResultReason] = useState<string | null>(null);
   const [savedGameId, setSavedGameId] = useState<string | null>(null);
   const [savingGame, setSavingGame] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [pendingSavePayload, setPendingSavePayload] = useState<{
+    finalResult: "win" | "loss" | "draw";
+    pgnText: string;
+    levelId: number;
+    color: "w" | "b";
+    botElo: number;
+  } | null>(null);
   const [coachNote, setCoachNote] = useState<{
     kind: "info" | "success" | "warning" | "error";
     title: string;
@@ -149,6 +157,9 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       botElo: number
     ) => {
       const sessionId = gameSessionRef.current;
+      const payload = { finalResult, pgnText, levelId, color, botElo };
+      setPendingSavePayload(payload);
+      setSaveError(null);
       setSavingGame(true);
       try {
         const res = await fetch("/api/games", {
@@ -163,11 +174,22 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
             result: finalResult,
           }),
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (sessionId === gameSessionRef.current) {
+            setSaveError("Could not save game. Check your connection and retry.");
+          }
+          return;
+        }
         const data = (await res.json()) as { id: string };
         window.dispatchEvent(new Event("chess-tutor:stats-updated"));
         if (sessionId === gameSessionRef.current) {
           setSavedGameId(data.id);
+          setSaveError(null);
+          setPendingSavePayload(null);
+        }
+      } catch {
+        if (sessionId === gameSessionRef.current) {
+          setSaveError("Could not save game. Check your connection and retry.");
         }
       } finally {
         if (sessionId === gameSessionRef.current) {
@@ -222,7 +244,12 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
       setEngineStatus("thinking");
       try {
-        const botUci = await engine.getCalibratedBotMove(chess.fen(), targetElo);
+        let botUci: string | null = null;
+        try {
+          botUci = await engine.getCalibratedBotMove(chess.fen(), targetElo);
+        } catch {
+          botUci = null;
+        }
         if (sessionId !== gameSessionRef.current) return;
 
         let moved = null;
@@ -338,6 +365,8 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       setResultReason(null);
       setSavedGameId(null);
       setSavingGame(false);
+      setSaveError(null);
+      setPendingSavePayload(null);
       setCoachNote({
         kind: "info",
         title: `Level ${nextLevel.orderIndex} Sparring (${nextLevel.sparringConfig.targetElo} Elo)`,
@@ -441,81 +470,86 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
       setEngineStatus("thinking");
       try {
-        // Evaluate move quality quickly with Stockfish WASM
-        const afterEvalRes = await engine.evaluatePosition(fenAfter, {
-          depth: 8,
-          multiPv: 1,
-        });
-        if (sessionId !== gameSessionRef.current) return;
-
-        const afterScore = afterEvalRes.lines[0]?.score ?? prevEval;
-        setEvalScore(afterScore);
-
-        const classification = classifyMove(
-          prevEval,
-          afterScore,
-          playerColor,
-          move.uci,
-          prevBestUci ?? undefined
-        );
-        const badgeStyle = BADGE_MAP[classification];
-        setMoveBadge({
-          square: move.to as Key,
-          symbol: badgeStyle.symbol,
-          color: badgeStyle.color,
-          label: badgeStyle.label,
-        });
-
-        // Request grounded Coach nudge on mistakes or blunders
-        const playerMovePly = chess.history().length;
-        if (classification === "blunder" || classification === "mistake") {
-          void fetch("/api/coach/explain-move", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              fenBefore,
-              fenAfter,
-              moveSan: applied.san,
-              bestMoveUci: prevBestUci,
-              classification,
-              evalBeforeCp: prevEval.cp,
-              evalAfterCp: afterScore.cp,
-              mateBefore: prevEval.mate,
-              mateAfter: afterScore.mate,
-              pvUci: prevPvUci,
-              levelId: activeLevel.id,
-            }),
-          })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((data: { explanation?: string } | null) => {
-              const currentPly = chessRef.current.history().length;
-              if (
-                !data?.explanation ||
-                sessionId !== gameSessionRef.current ||
-                currentPly < playerMovePly ||
-                currentPly > playerMovePly + 1
-              ) {
-                return;
-              }
-              setCoachNote({
-                kind: classification === "blunder" ? "error" : "warning",
-                title:
-                  classification === "blunder"
-                    ? `Blunder Check (${applied.san}??)`
-                    : `Coach Nudge (${applied.san}?)`,
-                body: data.explanation,
-                showTakeBack: true,
-                showBestArrow: Boolean(prevBestUci),
-                retryBestMoveUci: prevBestUci,
-              });
-            })
-            .catch(() => {});
-        } else if (classification === "best" || classification === "excellent") {
-          setCoachNote({
-            kind: "success",
-            title: `Strong move! (${applied.san})`,
-            body: "Clean play — stay alert for your opponent's reply.",
+        try {
+          // Evaluate move quality quickly with Stockfish WASM
+          const afterEvalRes = await engine.evaluatePosition(fenAfter, {
+            depth: 8,
+            multiPv: 1,
           });
+          if (sessionId !== gameSessionRef.current) return;
+
+          const afterScore = afterEvalRes.lines[0]?.score ?? prevEval;
+          setEvalScore(afterScore);
+
+          const classification = classifyMove(
+            prevEval,
+            afterScore,
+            playerColor,
+            move.uci,
+            prevBestUci ?? undefined
+          );
+          const badgeStyle = BADGE_MAP[classification];
+          setMoveBadge({
+            square: move.to as Key,
+            symbol: badgeStyle.symbol,
+            color: badgeStyle.color,
+            label: badgeStyle.label,
+          });
+
+          // Request grounded Coach nudge on mistakes or blunders
+          const playerMovePly = chess.history().length;
+          if (classification === "blunder" || classification === "mistake") {
+            void fetch("/api/coach/explain-move", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fenBefore,
+                fenAfter,
+                moveSan: applied.san,
+                bestMoveUci: prevBestUci,
+                classification,
+                evalBeforeCp: prevEval.cp,
+                evalAfterCp: afterScore.cp,
+                mateBefore: prevEval.mate,
+                mateAfter: afterScore.mate,
+                pvUci: prevPvUci,
+                levelId: activeLevel.id,
+              }),
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((data: { explanation?: string } | null) => {
+                const currentPly = chessRef.current.history().length;
+                if (
+                  !data?.explanation ||
+                  sessionId !== gameSessionRef.current ||
+                  currentPly < playerMovePly ||
+                  currentPly > playerMovePly + 1
+                ) {
+                  return;
+                }
+                setCoachNote({
+                  kind: classification === "blunder" ? "error" : "warning",
+                  title:
+                    classification === "blunder"
+                      ? `Blunder Check (${applied.san}??)`
+                      : `Coach Nudge (${applied.san}?)`,
+                  body: data.explanation,
+                  showTakeBack: true,
+                  showBestArrow: Boolean(prevBestUci),
+                  retryBestMoveUci: prevBestUci,
+                });
+              })
+              .catch(() => {});
+          } else if (classification === "best" || classification === "excellent") {
+            setCoachNote({
+              kind: "success",
+              title: `Strong move! (${applied.san})`,
+              body: "Clean play — stay alert for your opponent's reply.",
+            });
+          }
+        } catch {
+          // If post-move evaluation times out, skip grading this ply and still proceed with the bot's reply.
+          if (sessionId !== gameSessionRef.current) return;
         }
 
         // Play calibrated bot reply
@@ -882,7 +916,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                 </h2>
               </div>
               <p className="text-xs text-slate-200">{resultReason}</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {savedGameId ? (
                   <Link
                     href={`/games/${savedGameId}`}
@@ -892,9 +926,33 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                     <span>Review Gameplay &amp; Improvements</span>
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
+                ) : savingGame ? (
+                  <span className="inline-flex min-h-11 items-center text-xs text-slate-300">
+                    Saving game...
+                  </span>
+                ) : saveError && pendingSavePayload ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-rose-300">{saveError}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void persistCompletedGame(
+                          pendingSavePayload.finalResult,
+                          pendingSavePayload.pgnText,
+                          pendingSavePayload.levelId,
+                          pendingSavePayload.color,
+                          pendingSavePayload.botElo
+                        )
+                      }
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 text-xs font-semibold text-rose-100 hover:bg-rose-500/25"
+                    >
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                      <span>Retry Save</span>
+                    </button>
+                  </div>
                 ) : (
                   <span className="inline-flex min-h-11 items-center text-xs text-slate-300">
-                    {savingGame ? "Saving game..." : "Game saved"}
+                    Game not yet saved
                   </span>
                 )}
                 <button
