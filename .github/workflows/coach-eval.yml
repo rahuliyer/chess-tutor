@@ -1,0 +1,45 @@
+name: Live LLM Coach Eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "LLM provider (google | openai | anthropic | openrouter | mock)"
+        required: true
+        default: "mock"
+      model:
+        description: "Optional model override"
+        required: false
+        default: ""
+
+jobs:
+  coach-eval:
+    name: Golden-Set Coach Grounding Eval
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Coach Golden-Set Eval
+        env:
+          LLM_PROVIDER: ${{ inputs.provider }}
+          LLM_MODEL: ${{ inputs.model }}
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: pnpm verify:coach

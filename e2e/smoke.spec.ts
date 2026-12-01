@@ -149,4 +149,85 @@ test.describe("Curriculum, Lesson Studio, Puzzle Trainer & Multi-Device Smoke", 
     expect(consoleErrors).toEqual([]);
     expect(serverErrors).toEqual([]);
   });
+
+  test("boots real Stockfish 19 Web Worker in Guided Sparring, answers Ask Coach, and saves completed game", async ({
+    page,
+  }, testInfo) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    const serverErrors: string[] = [];
+
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("response", (res) => {
+      if (res.status() >= 500) {
+        serverErrors.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    await page.goto("/sparring");
+    await expect(page.getByTestId("chess-board-container")).toBeVisible();
+    await expect(
+      page.getByTestId("chess-board-container").locator("cg-board")
+    ).toBeVisible();
+
+    // Real Stockfish 19 WASM Web Worker must boot cleanly
+    await expect(page.getByTestId("engine-status")).toContainText(
+      /Stockfish 19 Ready/i,
+      { timeout: 15000 }
+    );
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(overflow).toBe(false);
+
+    // Verify board + primary sparring controls fit above the fold on all viewports
+    const isPortraitTouchLayout =
+      testInfo.project.name === "phone-portrait" ||
+      testInfo.project.name === "ipad-portrait";
+    const viewportHeight = page.viewportSize()!.height;
+    const bottomClearance = isPortraitTouchLayout ? 60 : 0;
+
+    const controlsBox = await page
+      .getByTestId("sparring-primary-controls")
+      .boundingBox();
+    expect(controlsBox).not.toBeNull();
+    expect(controlsBox!.y + controlsBox!.height).toBeLessThanOrEqual(
+      viewportHeight - bottomClearance
+    );
+
+    // Request a live Stockfish-powered Hint Arrow
+    await page.getByTestId("sparring-hint-button").click();
+    await expect(page.getByTestId("coach-headline-note")).toContainText(
+      /Coach Hint/i,
+      { timeout: 15000 }
+    );
+
+    // Ask Coach a grounded question and verify response renders
+    await page
+      .getByTestId("coach-ask-input")
+      .fill("What is my best plan here?");
+    await page.getByTestId("coach-ask-submit").click();
+    await expect(page.getByTestId("coach-messages")).toBeVisible({
+      timeout: 10000,
+    });
+
+    // Resign saves game to Turso and links cleanly to /games/[id]
+    await page.getByTestId("sparring-resign-button").click();
+    await expect(page.getByTestId("sparring-result-banner")).toBeVisible();
+    const reviewLink = page.getByTestId("sparring-review-link");
+    await expect(reviewLink).toBeVisible({ timeout: 10000 });
+    await reviewLink.click();
+    await expect(page).toHaveURL(/\/games\/gm_/);
+    await expect(
+      page.getByRole("heading", { name: /Saved Game Record/i })
+    ).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    expect(serverErrors).toEqual([]);
+  });
 });

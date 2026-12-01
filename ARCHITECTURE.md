@@ -201,14 +201,17 @@ Additional utility tables:
     1. All interactive lessons in the level completed
     2. >= 75% mastery across >= 8 attempted level puzzles
     3. **Win** at least 1 sparring game (`mode = "sparring"`, `result = "win"`) against that level's bot (losses and draws do not satisfy the gate)
-- **Shipped Curriculum & Progress API Routes:**
-  - `GET /api/levels` — 8-level overview with Mastery Gate checklists and aggregate stats
-  - `GET /api/levels/[slug]` — Level detail, ordered lessons with step progress, and next-level unlock state
-  - `POST /api/lessons/[lessonId]/progress` — Persists step index, completion state, and gentle Elo progression
-  - `GET /api/puzzles?levelId=&mode=` — SM-2 prioritized puzzle queue (due reviews -> failed -> unseen -> upcoming)
-  - `POST /api/puzzles/[puzzleId]/attempt` — Computes SM-2 next interval/ease factor, updates Elo, and returns updated level mastery progress
+- **Shipped Curriculum, Coaching & Game API Routes:**
+  - `GET /api/levels`, `GET /api/levels/[slug]` — 8-level overview and unlocked level details with Mastery Gate checklists (`403` when locked)
+  - `POST /api/lessons/[lessonId]/progress` — Persists step index, completion state, and Elo progression (`403` when locked)
+  - `GET /api/puzzles?levelId=&mode=`, `POST /api/puzzles/[puzzleId]/attempt` — SM-2 prioritized puzzle queue and review updates (`403` when locked)
   - `GET /api/profile` & `PATCH /api/profile` — Live learner Elo/due counts and `unlockAllLevels` toggle
-- **Interactive Study Pages:** `/` (Roadmap), `/levels/[slug]` (Level Hub), `/levels/[slug]/lessons/[lessonSlug]` (`LessonStudio`), `/puzzles` & `/levels/[slug]/puzzles` (`PuzzleTrainer`). Every completed sparring, free-play, or imported game will transition into `/games/[id]` for full move-by-move review, improvement takeaways, and 1-click curriculum recommendations.
+  - `POST /api/coach/explain-move` — Grounded move quality explanation with server-side `PositionFacts`, SAN post-check, and Turso `coach_cache`
+  - `POST /api/coach/hint` — 3-tier Socratic hints (Tier 1 motif nudge, Tier 2 piece/square, Tier 3 move + rationale)
+  - `POST /api/coach/ask` — Grounded interactive Q&A logged to `coach_messages`
+  - `POST /api/coach/game-report` — Structured post-game report card with 1-click curriculum recommendations
+  - `GET /api/games`, `POST /api/games`, `GET /api/games/[id]`, `PATCH /api/games/[id]` — Persists sparring, free-play, and imported games with PGN validation, ownership checks, immutable finished results, and Mastery Gate sparring-win updates
+- **Interactive Study Pages:** `/` (Roadmap), `/levels/[slug]` (Level Hub), `/levels/[slug]/lessons/[lessonSlug]` (`LessonStudio`), `/puzzles` & `/levels/[slug]/puzzles` (`PuzzleTrainer`), `/sparring` & `/levels/[slug]/sparring` (`SparringArena` powered by browser Stockfish 19 WASM Web Worker with live blunder nudges, takebacks, hints, and game saving), and `/games/[id]` (saved game record, expanding into the full Blunder Analysis Studio in PR #5).
 
 ## 4. Cloud Software Factory & Verification Architecture
 
@@ -225,4 +228,4 @@ flowchart TD
 
 - **`.github/workflows/ci.yml`:** Runs `verify-fast` (ESLint + `tsc --noEmit` + Vitest + `pnpm verify:puzzles`) and `build-and-e2e` on every push and PR, creating `.tmp/` before running `pnpm db:push && pnpm db:seed` against ephemeral libSQL and uploading Playwright traces and screenshots on failure.
 - **`.devcontainer/devcontainer.json`:** Provides a reproducible cloud container with Node, pnpm, and Playwright Chromium dependencies pre-installed.
-- *(Planned in LLM Coach PR)* **`.github/workflows/coach-eval.yml`:** Runs `pnpm verify:coach` on demand against a live LLM API key.
+- **`.github/workflows/coach-eval.yml` (`pnpm verify:coach`):** Manual `workflow_dispatch` golden-set evaluation verifying zero SAN hallucinations across `google`, `openai`, `anthropic`, `openrouter`, or `mock` providers.

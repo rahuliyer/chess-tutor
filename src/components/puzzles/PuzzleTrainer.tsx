@@ -19,6 +19,7 @@ import {
   type BoardArrow,
   type BoardMoveEvent,
 } from "@/components/board/ChessBoard";
+import { CoachPanel } from "@/components/coach/CoachPanel";
 import type {
   LevelProgressSummary,
   PuzzleQueueItem,
@@ -440,6 +441,7 @@ export function PuzzleTrainer({
           />
         </div>
 
+        <div className="flex flex-col gap-3">
         <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:gap-3 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-white">
@@ -592,6 +594,23 @@ export function PuzzleTrainer({
             </div>
           )}
         </section>
+
+        <CoachPanel
+          key={puzzle.id}
+          fen={boardFen}
+          levelId={puzzle.levelId}
+          contextType="puzzle"
+          contextId={puzzle.id}
+          bestMoveUci={puzzle.solutionMoves[ply] ?? puzzle.solutionMoves[0] ?? null}
+          pvUci={puzzle.solutionMoves.slice(ply)}
+          onAnswerReceived={() => {
+            if (status === "solving") {
+              setTotalHintsUsed((prev) => prev + 1);
+            }
+          }}
+          compact={true}
+        />
+        </div>
       </div>
     </div>
   );
