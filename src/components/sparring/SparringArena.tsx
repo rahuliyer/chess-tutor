@@ -111,6 +111,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
     body: string;
     showTakeBack?: boolean;
     showBestArrow?: boolean;
+    retryBestMoveUci?: string | null;
   } | null>({
     kind: "info",
     title: `Level ${activeLevel.orderIndex} Sparring (${activeLevel.sparringConfig.targetElo} Elo)`,
@@ -466,6 +467,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         });
 
         // Request grounded Coach nudge on mistakes or blunders
+        const playerMovePly = chess.history().length;
         if (classification === "blunder" || classification === "mistake") {
           void fetch("/api/coach/explain-move", {
             method: "POST",
@@ -486,8 +488,15 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           })
             .then((r) => (r.ok ? r.json() : null))
             .then((data: { explanation?: string } | null) => {
-              if (!data?.explanation || sessionId !== gameSessionRef.current)
+              const currentPly = chessRef.current.history().length;
+              if (
+                !data?.explanation ||
+                sessionId !== gameSessionRef.current ||
+                currentPly < playerMovePly ||
+                currentPly > playerMovePly + 1
+              ) {
                 return;
+              }
               setCoachNote({
                 kind: classification === "blunder" ? "error" : "warning",
                 title:
@@ -497,6 +506,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                 body: data.explanation,
                 showTakeBack: true,
                 showBestArrow: Boolean(prevBestUci),
+                retryBestMoveUci: prevBestUci,
               });
             })
             .catch(() => {});
@@ -533,59 +543,50 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
     ]
   );
 
-  const handleTakeBack = useCallback(() => {
-    if (gameResult !== "in_progress") return;
-    gameSessionRef.current += 1;
-    const sessionId = gameSessionRef.current;
-    const chess = chessRef.current;
+  const handleTakeBack = useCallback(
+    (previewArrowUci?: string | null) => {
+      if (gameResult !== "in_progress") return;
+      gameSessionRef.current += 1;
+      const sessionId = gameSessionRef.current;
+      const chess = chessRef.current;
 
-    // Undo back to player's turn (usually 2 plies: bot reply + player move; or 1 ply if bot hasn't moved)
-    if (chess.history().length === 0) return;
-    chess.undo();
-    if (chess.turn() !== playerColor && chess.history().length > 0) {
+      // Undo back to player's turn (usually 2 plies: bot reply + player move; or 1 ply if bot hasn't moved)
+      if (chess.history().length === 0) return;
       chess.undo();
-    }
+      if (chess.turn() !== playerColor && chess.history().length > 0) {
+        chess.undo();
+      }
 
-    const restoredFen = chess.fen();
-    setFen(restoredFen);
-    setHistorySans(chess.history());
-    setLastMove(undefined);
-    setMoveBadge(null);
-    setHintArrow([]);
-    setBestMoveUci(null);
-    setBestPvUci([]);
-    setCoachNote({
-      kind: "info",
-      title: "Move Taken Back",
-      body: "Try a stronger candidate move! Tap Hint Arrow if you'd like a nudge.",
-    });
-
-    const engine = engineRef.current;
-    if (!engine) {
-      setEngineStatus("ready");
-      return;
-    }
-
-    // Re-evaluate restored position so next move classification & Ask Coach use exact fresh analysis
-    setEngineStatus("thinking");
-    void engine
-      .evaluatePosition(restoredFen, { depth: 8, multiPv: 1 })
-      .then((evalRes) => {
-        if (sessionId !== gameSessionRef.current) return;
-        const top = evalRes.lines[0];
-        if (top) {
-          setEvalScore(top.score);
-          setBestMoveUci(evalRes.bestMove ?? top.pv[0] ?? null);
-          setBestPvUci(top.pv);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (sessionId === gameSessionRef.current) {
-          setEngineStatus("ready");
-        }
+      const restoredFen = chess.fen();
+      setFen(restoredFen);
+      setHistorySans(chess.history());
+      setLastMove(undefined);
+      setMoveBadge(null);
+      setHintArrow(
+        previewArrowUci && previewArrowUci.length >= 4
+          ? [
+              {
+                orig: previewArrowUci.slice(0, 2) as Key,
+                dest: previewArrowUci.slice(2, 4) as Key,
+                brush: "green",
+              },
+            ]
+          : []
+      );
+      setBestMoveUci(null);
+      setBestPvUci([]);
+      setCoachNote({
+        kind: "info",
+        title: previewArrowUci ? "Best Alternative Shown" : "Move Taken Back",
+        body: previewArrowUci
+          ? "Follow the green arrow to try the coach's recommended move!"
+          : "Try a stronger candidate move! Tap Hint Arrow if you'd like a nudge.",
       });
-  }, [gameResult, playerColor]);
+
+      evaluatePositionForSession(sessionId, restoredFen);
+    },
+    [evaluatePositionForSession, gameResult, playerColor]
+  );
 
   const handleRequestHint = useCallback(async () => {
     if (gameResult !== "in_progress") return;
@@ -810,7 +811,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
               disabled={
                 gameResult !== "in_progress" || historySans.length === 0
               }
-              onClick={handleTakeBack}
+              onClick={() => handleTakeBack()}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -905,9 +906,14 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
             bestMoveUci={bestMoveUci}
             pvUci={bestPvUci}
             headlineNote={coachNote}
-            onTakeBack={handleTakeBack}
+            onTakeBack={() => handleTakeBack()}
             onShowBestArrow={() => {
-              if (bestMoveUci && bestMoveUci.length >= 4) {
+              if (
+                coachNote?.retryBestMoveUci &&
+                coachNote.retryBestMoveUci.length >= 4
+              ) {
+                handleTakeBack(coachNote.retryBestMoveUci);
+              } else if (bestMoveUci && bestMoveUci.length >= 4) {
                 setHintArrow([
                   {
                     orig: bestMoveUci.slice(0, 2) as Key,
