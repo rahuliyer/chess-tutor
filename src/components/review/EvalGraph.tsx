@@ -152,6 +152,7 @@ export function EvalGraph({
             <rect
               key={`hit-${p.idx}`}
               data-testid={`eval-graph-ply-${p.idx}`}
+              aria-label={`Ply ${p.idx}: ${formatEvalScore(p.score)}`}
               x={left}
               y={0}
               width={colW}
@@ -159,11 +160,7 @@ export function EvalGraph({
               fill="transparent"
               className="cursor-pointer"
               onClick={() => onSelectPly(p.idx)}
-            >
-              <title>
-                Ply {p.idx}: {formatEvalScore(p.score)}
-              </title>
-            </rect>
+            />
           );
         })}
       </svg>
