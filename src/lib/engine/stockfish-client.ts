@@ -387,7 +387,11 @@ export class StockfishBrowserClient {
    */
   async analyzeFullGame(
     pgn: string,
-    options: { depth?: number; onProgress?: (done: number, total: number) => void } = {}
+    options: {
+      depth?: number;
+      onProgress?: (done: number, total: number) => void;
+      shouldCancel?: () => boolean;
+    } = {}
   ): Promise<FullGameAnalysis> {
     const depth = options.depth ?? 10;
     const loader = new Chess();
@@ -408,9 +412,16 @@ export class StockfishBrowserClient {
       pv: string[];
     }> = [];
 
+    if (options.shouldCancel?.()) {
+      throw new Error("Analysis cancelled");
+    }
+
     // Evaluate starting position + every post-move position
     const startFen = replay.fen();
     const startEval = await this.evaluatePosition(startFen, { depth, multiPv: 1 });
+    if (options.shouldCancel?.()) {
+      throw new Error("Analysis cancelled");
+    }
     positionEvals.push({
       fen: startFen,
       score: startEval.score,
@@ -420,6 +431,9 @@ export class StockfishBrowserClient {
     options.onProgress?.(1, totalPositions);
 
     for (let i = 0; i < history.length; i++) {
+      if (options.shouldCancel?.()) {
+        throw new Error("Analysis cancelled");
+      }
       const m = history[i]!;
       replay.move({ from: m.from, to: m.to, promotion: m.promotion });
       const fen = replay.fen();
@@ -448,6 +462,9 @@ export class StockfishBrowserClient {
         });
       } else {
         evalRes = await this.evaluatePosition(fen, { depth, multiPv: 1 });
+        if (options.shouldCancel?.()) {
+          throw new Error("Analysis cancelled");
+        }
         positionEvals.push({
           fen,
           score: evalRes.score,

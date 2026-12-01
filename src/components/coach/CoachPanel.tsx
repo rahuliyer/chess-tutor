@@ -22,6 +22,9 @@ export interface CoachPanelProps {
   contextId: string;
   bestMoveUci?: string | null;
   pvUci?: string[];
+  candidateMoveSan?: string | null;
+  candidateEvalCp?: number | null;
+  candidateMate?: number | null;
   headlineNote?: {
     kind: "info" | "success" | "warning" | "error";
     title: string;
@@ -35,7 +38,7 @@ export interface CoachPanelProps {
   compact?: boolean;
 }
 
-const QUICK_QUESTIONS = [
+const DEFAULT_QUICK_QUESTIONS = [
   "What's the threat?",
   "What's my best plan?",
   "Why is that best?",
@@ -48,6 +51,9 @@ export function CoachPanel({
   contextId,
   bestMoveUci = null,
   pvUci = [],
+  candidateMoveSan = null,
+  candidateEvalCp = null,
+  candidateMate = null,
   headlineNote = null,
   onTakeBack,
   onShowBestArrow,
@@ -74,6 +80,17 @@ export function CoachPanel({
     };
   }, []);
 
+  const quickQuestions =
+    contextType === "game_review"
+      ? [
+          candidateMoveSan
+            ? `Why not ${candidateMoveSan}?`
+            : "Why was that a mistake?",
+          "What's my best plan?",
+          "What's the threat?",
+        ]
+      : DEFAULT_QUICK_QUESTIONS;
+
   const submitQuestion = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || asking) return;
@@ -91,19 +108,30 @@ export function CoachPanel({
     abortRef.current = controller;
 
     try {
+      const payload: Record<string, unknown> = {
+        fen,
+        question: trimmed,
+        levelId,
+        contextType,
+        contextId,
+        bestMoveUci,
+        pvUci,
+      };
+      if (candidateMoveSan) {
+        payload.candidateMoveSan = candidateMoveSan;
+        if (candidateEvalCp !== null && candidateEvalCp !== undefined) {
+          payload.candidateEvalCp = candidateEvalCp;
+        }
+        if (candidateMate !== null && candidateMate !== undefined) {
+          payload.candidateMate = candidateMate;
+        }
+      }
+
       const res = await fetch("/api/coach/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify({
-          fen,
-          question: trimmed,
-          levelId,
-          contextType,
-          contextId,
-          bestMoveUci,
-          pvUci,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!mountedRef.current || controller.signal.aborted) return;
       if (!res.ok) {
@@ -219,7 +247,7 @@ export function CoachPanel({
 
       {/* Quick-Ask Chips */}
       <div className="flex flex-wrap gap-1.5">
-        {QUICK_QUESTIONS.map((chip) => (
+        {quickQuestions.map((chip) => (
           <button
             key={chip}
             type="button"
