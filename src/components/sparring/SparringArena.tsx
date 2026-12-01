@@ -636,7 +636,21 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
             title: "Coach Hint",
             body: data.hint,
           });
+        } else {
+          setCoachNote({
+            kind: "info",
+            title: "Coach Hint",
+            body: "Follow the green arrow on the board — tap Hint Arrow again if you want a written tip.",
+          });
         }
+      }
+    } catch {
+      if (sessionId === gameSessionRef.current) {
+        setCoachNote({
+          kind: "warning",
+          title: "Hint Unavailable",
+          body: "Could not load a coach hint right now. Check your connection and tap Hint Arrow to try again.",
+        });
       }
     } finally {
       if (sessionId === gameSessionRef.current) {
