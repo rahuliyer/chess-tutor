@@ -7,7 +7,7 @@ import {
   Send,
   Sparkles,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 export interface CoachMessageItem {
   id: string;
@@ -31,6 +31,7 @@ export interface CoachPanelProps {
   } | null;
   onTakeBack?: () => void;
   onShowBestArrow?: () => void;
+  onAnswerReceived?: () => void;
   compact?: boolean;
 }
 
@@ -50,11 +51,25 @@ export function CoachPanel({
   headlineNote = null,
   onTakeBack,
   onShowBestArrow,
+  onAnswerReceived,
   compact = false,
 }: CoachPanelProps) {
   const [messages, setMessages] = useState<CoachMessageItem[]>([]);
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
+  const mountedRef = useRef(true);
+  const onAnswerReceivedRef = useRef(onAnswerReceived);
+
+  useEffect(() => {
+    onAnswerReceivedRef.current = onAnswerReceived;
+  }, [onAnswerReceived]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const submitQuestion = async (text: string) => {
     const trimmed = text.trim();
@@ -83,6 +98,7 @@ export function CoachPanel({
           pvUci,
         }),
       });
+      if (!mountedRef.current) return;
       if (!res.ok) {
         setMessages((prev) => [
           ...prev,
@@ -96,6 +112,8 @@ export function CoachPanel({
         return;
       }
       const data = (await res.json()) as { answer: string };
+      if (!mountedRef.current) return;
+      onAnswerReceivedRef.current?.();
       setMessages((prev) => [
         ...prev,
         {
@@ -105,6 +123,7 @@ export function CoachPanel({
         },
       ]);
     } catch {
+      if (!mountedRef.current) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -114,7 +133,9 @@ export function CoachPanel({
         },
       ]);
     } finally {
-      setAsking(false);
+      if (mountedRef.current) {
+        setAsking(false);
+      }
     }
   };
 

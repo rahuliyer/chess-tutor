@@ -596,12 +596,18 @@ export function PuzzleTrainer({
         </section>
 
         <CoachPanel
+          key={puzzle.id}
           fen={boardFen}
           levelId={puzzle.levelId}
           contextType="puzzle"
           contextId={puzzle.id}
           bestMoveUci={puzzle.solutionMoves[ply] ?? puzzle.solutionMoves[0] ?? null}
           pvUci={puzzle.solutionMoves.slice(ply)}
+          onAnswerReceived={() => {
+            if (status === "solving") {
+              setTotalHintsUsed((prev) => prev + 1);
+            }
+          }}
           compact={true}
         />
         </div>
