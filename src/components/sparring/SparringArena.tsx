@@ -225,6 +225,8 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
       setGameResult(outcome);
       setResultReason(reason);
+      setHintArrow([]);
+      setCoachNote(null);
       setEngineStatus("ready");
       void persistCompletedGame(outcome, chess.pgn(), levelId, color, botElo);
       return true;
@@ -455,6 +457,8 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       setHistorySans(chess.history());
       setLastMove([move.from as Key, move.to as Key]);
       setHintArrow([]);
+      setMoveBadge(null);
+      setCoachNote(null);
 
       if (
         checkTerminalAndSave(
@@ -700,6 +704,8 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
     gameSessionRef.current += 1;
     setGameResult("loss");
     setResultReason("You resigned. Review the game to spot key turning points!");
+    setHintArrow([]);
+    setCoachNote(null);
     setEngineStatus("ready");
     void persistCompletedGame(
       "loss",
