@@ -112,6 +112,9 @@ export async function POST(request: Request) {
     fenAfter: data.fenAfter,
     moveSan: verifiedMoveSan,
     bestMoveSan,
+    pvSan,
+    evalBeforeText,
+    evalAfterText,
     classification: data.classification,
     levelId: data.levelId,
   });

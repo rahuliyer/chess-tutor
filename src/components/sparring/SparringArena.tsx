@@ -147,6 +147,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       color: "w" | "b",
       botElo: number
     ) => {
+      const sessionId = gameSessionRef.current;
       setSavingGame(true);
       try {
         const res = await fetch("/api/games", {
@@ -163,10 +164,14 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         });
         if (!res.ok) return;
         const data = (await res.json()) as { id: string };
-        setSavedGameId(data.id);
         window.dispatchEvent(new Event("chess-tutor:stats-updated"));
+        if (sessionId === gameSessionRef.current) {
+          setSavedGameId(data.id);
+        }
       } finally {
-        setSavingGame(false);
+        if (sessionId === gameSessionRef.current) {
+          setSavingGame(false);
+        }
       }
     },
     []
@@ -331,6 +336,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       setGameResult("in_progress");
       setResultReason(null);
       setSavedGameId(null);
+      setSavingGame(false);
       setCoachNote({
         kind: "info",
         title: `Level ${nextLevel.orderIndex} Sparring (${nextLevel.sparringConfig.targetElo} Elo)`,
