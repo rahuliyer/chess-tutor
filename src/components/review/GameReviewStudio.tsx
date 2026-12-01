@@ -318,6 +318,8 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
       mountedRef.current = false;
       analysisSessionRef.current += 1;
       exploreSessionRef.current += 1;
+      autoTriggeredRef.current = false;
+      setAnalyzing(false);
       client.terminate();
       engineRef.current = null;
     };
@@ -1271,6 +1273,18 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
               candidateMoveSan={exploreMove?.san ?? null}
               candidateEvalCp={exploreMove?.evalScore?.cp ?? null}
               candidateMate={exploreMove?.evalScore?.mate ?? null}
+              reviewMoveContext={
+                !exploreMove && currentAnalyzed
+                  ? {
+                      fenBefore: currentAnalyzed.fenBefore,
+                      playedSan: currentAnalyzed.san,
+                      bestMoveUci: currentAnalyzed.bestMoveUci,
+                      pvUci: currentAnalyzed.bestPvUci,
+                      evalAfterCp: currentAnalyzed.evalAfter.cp,
+                      mateAfter: currentAnalyzed.evalAfter.mate,
+                    }
+                  : null
+              }
               compact={true}
             />
           </div>
