@@ -165,15 +165,16 @@ describe("Turso / Drizzle database schema", () => {
     try {
       fs.writeFileSync(
         path.join(tmpDir, ".env"),
-        'TEST_LOAD_A="from-env"\nTEST_LOAD_B=from-env\n',
+        'TEST_LOAD_A="from-env"\nTEST_LOAD_B=from-env\nTEST_DB_FILE=learner.db\n',
         "utf8"
       );
       fs.writeFileSync(
         path.join(tmpDir, ".env.local"),
         [
           'export TEST_LOAD_A="from-env-local" # trailing comment',
-          "TEST_LOAD_C='quoted#hash' # another comment",
-          "TEST_LOAD_D=file:./local.db # local development",
+          "TEST_LOAD_C='quoted#hash$literal' # another comment",
+          "TEST_LOAD_D=file:./$TEST_DB_FILE # local development",
+          'TEST_LOAD_E="${TEST_UNSET:-fallback}/\\$ok"',
         ].join("\n") + "\n",
         "utf8"
       );
@@ -182,13 +183,17 @@ describe("Turso / Drizzle database schema", () => {
       process.env.TEST_LOAD_B = "from-shell";
       delete process.env.TEST_LOAD_C;
       delete process.env.TEST_LOAD_D;
+      delete process.env.TEST_LOAD_E;
+      delete process.env.TEST_DB_FILE;
+      delete process.env.TEST_UNSET;
 
       loadLocalEnv(tmpDir);
 
       expect(process.env.TEST_LOAD_A).toBe("from-env-local");
       expect(process.env.TEST_LOAD_B).toBe("from-shell");
-      expect(process.env.TEST_LOAD_C).toBe("quoted#hash");
-      expect(process.env.TEST_LOAD_D).toBe("file:./local.db");
+      expect(process.env.TEST_LOAD_C).toBe("quoted#hash$literal");
+      expect(process.env.TEST_LOAD_D).toBe("file:./learner.db");
+      expect(process.env.TEST_LOAD_E).toBe("fallback/$ok");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
