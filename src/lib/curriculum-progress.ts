@@ -4,7 +4,7 @@ import type {
   MasteryCriteria,
   SparringConfig,
 } from "@/content/types";
-import type { AppDatabase } from "@/db";
+import { ensureDbSchemaReady, type AppDatabase } from "@/db";
 import {
   games,
   lessons,
@@ -103,6 +103,7 @@ export interface PuzzleQueueItem {
 }
 
 export async function ensureCurriculumSeeded(db: AppDatabase): Promise<void> {
+  await ensureDbSchemaReady(db);
   const existing = await db.select({ id: levels.id }).from(levels);
   if (existing.length < 8) {
     await seedCurriculum(db);
