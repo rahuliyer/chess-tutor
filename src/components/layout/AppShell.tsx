@@ -1,6 +1,6 @@
 "use client";
 
-import { UserButton, SignedIn, SignedOut } from "@clerk/nextjs";
+import { Show, UserButton } from "@clerk/nextjs";
 import { BookOpen, Compass, Puzzle, Swords, Trophy } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -138,17 +138,17 @@ export function AppShell({
 
             {clerkEnabled ? (
               <>
-                <SignedIn>
+                <Show when="signed-in">
                   <UserButton />
-                </SignedIn>
-                <SignedOut>
+                </Show>
+                <Show when="signed-out">
                   <Link
                     href="/sign-in"
                     className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
                   >
                     Sign In
                   </Link>
-                </SignedOut>
+                </Show>
               </>
             ) : (
               <span className="hidden rounded-full border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-400 sm:inline-flex">
