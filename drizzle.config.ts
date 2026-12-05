@@ -1,6 +1,9 @@
 import { defineConfig } from "drizzle-kit";
 import fs from "node:fs";
 import path from "node:path";
+import { loadLocalEnv } from "./src/db/load-env";
+
+loadLocalEnv();
 
 const dbUrl = process.env.TURSO_DATABASE_URL ?? "file:./local.db";
 const isRemoteTurso =

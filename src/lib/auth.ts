@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { getDb, type AppDatabase } from "@/db";
+import { ensureDbSchemaReady, getDb, type AppDatabase } from "@/db";
 import { users, type UserRow } from "@/db/schema";
 import { isClerkConfigured, isTestAuthBypassEnabled } from "./auth-config";
 
@@ -65,6 +65,7 @@ export async function getCurrentUser(
   const db = dbOverride ?? getDb();
 
   if (isTestAuthBypassEnabled()) {
+    await ensureDbSchemaReady(db);
     return upsertLearnerInDb(db, {
       id: TEST_LEARNER_ID,
       clerkId: TEST_LEARNER_CLERK_ID,
@@ -82,6 +83,8 @@ export async function getCurrentUser(
   if (!userId) {
     return null;
   }
+
+  await ensureDbSchemaReady(db);
 
   const clerkProfile = await currentUser();
   const displayName =

@@ -1,7 +1,8 @@
 import { pathToFileURL } from "node:url";
 import { ALL_LEVELS } from "@/content";
-import { createDbConnection, type AppDatabase } from "./index";
 import { ensureSchema } from "./ensure-schema";
+import { createDbConnection, type AppDatabase } from "./index";
+import { loadLocalEnv } from "./load-env";
 import { lessons, levels, puzzles } from "./schema";
 
 export interface SeedSummary {
@@ -113,6 +114,7 @@ export async function seedCurriculum(db: AppDatabase): Promise<SeedSummary> {
 }
 
 async function main() {
+  loadLocalEnv();
   const { client, db } = createDbConnection();
   try {
     await ensureSchema(client);

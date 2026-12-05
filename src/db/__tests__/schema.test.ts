@@ -1,7 +1,12 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { getCurrentUser } from "@/lib/auth";
 import { ensureSchema } from "../ensure-schema";
-import { createDbConnection } from "../index";
+import { createDbConnection, ensureDbSchemaReady, getDb } from "../index";
+import { loadLocalEnv } from "../load-env";
 import {
   coachCache,
   games,
@@ -12,6 +17,12 @@ import {
   userPuzzleSrs,
   users,
 } from "../schema";
+
+const ORIGINAL_ENV = { ...process.env };
+
+afterEach(() => {
+  process.env = { ...ORIGINAL_ENV };
+});
 
 describe("Turso / Drizzle database schema", () => {
   it("creates all tables and persists relational learner progress", async () => {
@@ -123,5 +134,57 @@ describe("Turso / Drizzle database schema", () => {
     expect(cached?.responseJson).toContain("undefended back rank");
 
     client.close();
+  });
+
+  it("auto-initializes schema on a brand-new empty database during getCurrentUser", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "chess-tutor-db-"));
+    try {
+      const dbPath = path.join(tmpDir, "fresh.db");
+      process.env.TURSO_DATABASE_URL = `file:${dbPath}`;
+      delete process.env.TURSO_AUTH_TOKEN;
+      delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+      delete process.env.CLERK_SECRET_KEY;
+      process.env.ALLOW_TEST_AUTH_BYPASS = "true";
+
+      const db = getDb();
+      const user = await getCurrentUser(db);
+      expect(user).not.toBeNull();
+      expect(user?.estimatedElo).toBe(650);
+
+      // Second call hits memoized ready state cleanly
+      await ensureDbSchemaReady(db);
+      const rows = await db.select().from(users);
+      expect(rows).toHaveLength(1);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("loads .env.local over .env without overriding explicit process env vars", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "chess-tutor-env-"));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, ".env"),
+        'TEST_LOAD_A="from-env"\nTEST_LOAD_B=from-env\n',
+        "utf8"
+      );
+      fs.writeFileSync(
+        path.join(tmpDir, ".env.local"),
+        'export TEST_LOAD_A="from-env-local"\nTEST_LOAD_C=\'quoted\'\n',
+        "utf8"
+      );
+
+      delete process.env.TEST_LOAD_A;
+      process.env.TEST_LOAD_B = "from-shell";
+      delete process.env.TEST_LOAD_C;
+
+      loadLocalEnv(tmpDir);
+
+      expect(process.env.TEST_LOAD_A).toBe("from-env-local");
+      expect(process.env.TEST_LOAD_B).toBe("from-shell");
+      expect(process.env.TEST_LOAD_C).toBe("quoted");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

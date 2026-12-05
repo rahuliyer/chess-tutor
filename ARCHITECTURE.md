@@ -180,9 +180,10 @@ erDiagram
     }
 ```
 
-Additional utility tables:
+Additional utility tables & bootstrapping:
 - `coach_cache(cache_key PK, response_json, created_at)`
 - `coach_messages(id PK, user_id FK, context_type, context_id, fen, role, content, created_at)`
+- **Automatic Cold-Start Bootstrapping (`src/db/index.ts`, `src/db/ensure-schema.ts`, `src/db/load-env.ts`):** `ensureDbSchemaReady()` idempotently creates all tables once per process/connection on first authenticated request or curriculum seed check so brand-new Turso or local SQLite databases never fail with missing-table errors. Standalone CLI commands (`pnpm db:push`, `pnpm db:seed`) also load `.env.local` and `.env` without overriding explicit shell variables.
 
 ### 3.5 Authentication Boundary & Health Check (`src/lib/auth-config.ts`, `src/lib/auth.ts`, `src/middleware.ts`, `src/app/api/health/route.ts`)
 - **Edge-Safe Config Split (`src/lib/auth-config.ts`):** Pure environment checks (`isClerkConfigured()`, `isTestAuthBypassEnabled()`) live in `auth-config.ts` with zero Node/DB imports so Next.js Edge middleware never bundles `@libsql/client` or `node:fs`.
