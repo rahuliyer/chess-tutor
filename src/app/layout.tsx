@@ -27,13 +27,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   const clerkEnabled = isClerkConfigured();
 
-  const shell = <AppShell clerkEnabled={clerkEnabled}>{children}</AppShell>;
-
-  return (
+  const document = (
     <html lang="en" className="dark">
       <body className="antialiased">
-        {clerkEnabled ? <ClerkProvider>{shell}</ClerkProvider> : shell}
+        <AppShell clerkEnabled={clerkEnabled}>{children}</AppShell>
       </body>
     </html>
   );
+
+  return clerkEnabled ? <ClerkProvider>{document}</ClerkProvider> : document;
 }

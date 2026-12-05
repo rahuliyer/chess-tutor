@@ -1,19 +1,8 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { isClerkConfigured, isTestAuthBypassEnabled } from "@/lib/auth-config";
 
-const isPublicRoute = createRouteMatcher([
-  "/",
-  "/sign-in(.*)",
-  "/sign-up(.*)",
-  "/api/health",
-]);
-
-const activeClerkMiddleware = clerkMiddleware(async (auth, request) => {
-  if (!isPublicRoute(request)) {
-    await auth.protect();
-  }
-});
+const activeClerkMiddleware = clerkMiddleware();
 
 export default function middleware(request: NextRequest, event: NextFetchEvent) {
   if (isTestAuthBypassEnabled() || !isClerkConfigured()) {
