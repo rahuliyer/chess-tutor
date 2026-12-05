@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Lightbulb,
-  MessageSquare,
-  RotateCcw,
-  Send,
-  Sparkles,
-} from "lucide-react";
+import { Lightbulb, MessageSquare, RotateCcw, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 export interface CoachMessageItem {
@@ -126,9 +120,9 @@ export function CoachPanel({
     try {
       const useRetrospectiveReviewContext = Boolean(
         contextType === "game_review" &&
-          !candidateMoveSan &&
-          reviewMoveContext &&
-          RETROSPECTIVE_QUESTION_RE.test(trimmed)
+        !candidateMoveSan &&
+        reviewMoveContext &&
+        RETROSPECTIVE_QUESTION_RE.test(trimmed),
       );
 
       const effectiveFen =
@@ -167,7 +161,10 @@ export function CoachPanel({
       };
       if (effectiveCandidateSan) {
         payload.candidateMoveSan = effectiveCandidateSan;
-        if (effectiveCandidateCp !== null && effectiveCandidateCp !== undefined) {
+        if (
+          effectiveCandidateCp !== null &&
+          effectiveCandidateCp !== undefined
+        ) {
           payload.candidateEvalCp = effectiveCandidateCp;
         }
         if (
@@ -236,18 +233,16 @@ export function CoachPanel({
   return (
     <div
       data-testid="coach-panel"
-      className={`flex flex-col gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/90 ${
-        compact ? "p-3" : "p-3.5 sm:p-4"
+      className={`flex flex-col gap-3 rounded-lg border border-line bg-surface shadow-card ${
+        compact ? "p-3.5" : "p-4 sm:p-5"
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>AI Chess Coach</span>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-lg leading-none text-ink">Coach</h2>
+          <span className="text-xs text-ink-3">checked by Stockfish</span>
         </div>
-        <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
-          Level {levelId}
-        </span>
+        <span className="tabular text-xs text-ink-3">Level {levelId}</span>
       </div>
 
       {/* Live Move Nudge / Explanation Card */}
@@ -255,18 +250,32 @@ export function CoachPanel({
         <div
           role="status"
           data-testid="coach-headline-note"
-          className={`flex flex-col gap-2 rounded-xl border p-3 text-xs leading-relaxed ${
+          className={`flex flex-col gap-1.5 border-l-2 py-1 pl-3.5 text-sm leading-relaxed ${
             headlineNote.kind === "error"
-              ? "border-rose-500/40 bg-rose-500/10 text-rose-100"
+              ? "border-danger"
               : headlineNote.kind === "warning"
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-100"
+                ? "border-warn"
                 : headlineNote.kind === "success"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100"
-                  : "border-slate-700 bg-slate-950/70 text-slate-200"
+                  ? "border-accent"
+                  : "border-line-strong"
           }`}
         >
-          <p className="font-bold">{headlineNote.title}</p>
-          <p>{headlineNote.body}</p>
+          <p
+            className={`font-semibold ${
+              headlineNote.kind === "error"
+                ? "text-danger"
+                : headlineNote.kind === "warning"
+                  ? "text-warn"
+                  : headlineNote.kind === "success"
+                    ? "text-accent"
+                    : "text-ink"
+            }`}
+          >
+            {headlineNote.title}
+          </p>
+          <p className="prose-serif !text-[0.95rem] text-ink-2">
+            {headlineNote.body}
+          </p>
 
           {(headlineNote.showTakeBack || headlineNote.showBestArrow) && (
             <div className="flex flex-wrap gap-2 pt-1">
@@ -275,20 +284,20 @@ export function CoachPanel({
                   type="button"
                   data-testid="coach-take-back-button"
                   onClick={onTakeBack}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-500 px-3 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-warn px-3 text-xs font-semibold text-on-accent hover:opacity-90"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Take Back &amp; Retry</span>
+                  <span>Take back &amp; retry</span>
                 </button>
               )}
               {headlineNote.showBestArrow && onShowBestArrow && (
                 <button
                   type="button"
                   onClick={onShowBestArrow}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-100 hover:bg-slate-800"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-xs font-semibold text-ink hover:bg-sunken"
                 >
                   <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Show Best Arrow</span>
+                  <span>Show best move</span>
                 </button>
               )}
             </div>
@@ -304,7 +313,7 @@ export function CoachPanel({
             type="button"
             disabled={asking}
             onClick={() => void submitQuestion(chip)}
-            className="min-h-11 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 text-xs font-medium text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-200 disabled:opacity-50"
+            className="min-h-11 rounded-full border border-line-strong bg-transparent px-3.5 text-xs font-medium text-ink-2 transition hover:border-accent hover:text-accent disabled:opacity-50"
           >
             {chip}
           </button>
@@ -315,15 +324,15 @@ export function CoachPanel({
       {messages.length > 0 && (
         <div
           data-testid="coach-messages"
-          className="flex max-h-44 flex-col gap-2 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-2.5 text-xs"
+          className="flex max-h-56 flex-col gap-3 overflow-y-auto border-y border-line py-3 text-sm"
         >
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`rounded-lg px-2.5 py-2 leading-relaxed ${
+              className={`leading-relaxed ${
                 m.role === "user"
-                  ? "ml-6 bg-slate-800 text-slate-100"
-                  : "mr-4 border border-emerald-500/20 bg-emerald-500/10 text-emerald-100"
+                  ? "ml-8 self-end rounded-lg bg-sunken px-3 py-2 text-ink"
+                  : "prose-serif mr-2 border-l-2 border-accent pl-3 !text-[0.95rem] text-ink"
               }`}
             >
               {m.content}
@@ -339,7 +348,7 @@ export function CoachPanel({
         </label>
         <div className="relative flex-1">
           <MessageSquare
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-3"
             aria-hidden="true"
           />
           <input
@@ -348,8 +357,8 @@ export function CoachPanel({
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask why a move works or fails..."
-            className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 pr-3 pl-9 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+            placeholder="Ask why a move works or fails…"
+            className="min-h-11 w-full rounded-md border border-line-strong bg-paper pr-3 pl-9 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
         </div>
         <button
@@ -357,7 +366,7 @@ export function CoachPanel({
           data-testid="coach-ask-submit"
           disabled={asking || question.trim().length < 2}
           aria-label="Send question to coach"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-500 px-3 text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md bg-accent px-3 text-on-accent transition hover:bg-accent-strong disabled:opacity-40"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
         </button>

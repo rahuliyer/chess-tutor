@@ -16,17 +16,17 @@ export default async function PlayPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto my-auto flex max-w-md flex-col items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center">
-        <h1 className="text-lg font-bold text-white">
+      <div className="mx-auto my-auto flex max-w-md flex-col items-center gap-4 rounded-xl border border-line bg-surface p-6 text-center">
+        <h1 className="text-lg font-semibold text-ink">
           Free Play &amp; PGN Review
         </h1>
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-ink-2">
           Sign in to play calibrated Stockfish games or import your PGNs for
           move-by-move blunder analysis.
         </p>
         <Link
           href="/sign-in"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-slate-950"
+          className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
         >
           Sign In
         </Link>

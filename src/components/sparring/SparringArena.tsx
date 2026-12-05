@@ -39,12 +39,16 @@ const BADGE_MAP: Record<
   MoveClassification,
   { symbol: string; color: string; label: string }
 > = {
-  best: { symbol: "★", color: "#10b981", label: "Best Move" },
-  excellent: { symbol: "!", color: "#22c55e", label: "Excellent" },
-  good: { symbol: "✓", color: "#38bdf8", label: "Good" },
-  inaccuracy: { symbol: "?!", color: "#eab308", label: "Inaccuracy" },
-  mistake: { symbol: "?", color: "#f97316", label: "Mistake" },
-  blunder: { symbol: "??", color: "#ef4444", label: "Blunder" },
+  best: { symbol: "★", color: "var(--q-best)", label: "Best Move" },
+  excellent: { symbol: "!", color: "var(--q-excellent)", label: "Excellent" },
+  good: { symbol: "✓", color: "var(--q-good)", label: "Good" },
+  inaccuracy: {
+    symbol: "?!",
+    color: "var(--q-inaccuracy)",
+    label: "Inaccuracy",
+  },
+  mistake: { symbol: "?", color: "var(--q-mistake)", label: "Mistake" },
+  blunder: { symbol: "??", color: "var(--q-blunder)", label: "Blunder" },
 };
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -52,13 +56,13 @@ const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
   const unlockedLevels = useMemo(
     () => levels.filter((l) => l.unlocked),
-    [levels]
+    [levels],
   );
 
   const [selectedLevelId, setSelectedLevelId] = useState(
     unlockedLevels.some((l) => l.id === initialLevelId)
       ? initialLevelId
-      : unlockedLevels[0]?.id ?? 1
+      : (unlockedLevels[0]?.id ?? 1),
   );
   const [presetIndex, setPresetIndex] = useState(0);
   const [playerColor, setPlayerColor] = useState<"w" | "b">("w");
@@ -68,11 +72,12 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       unlockedLevels.find((l) => l.id === selectedLevelId) ??
       unlockedLevels[0] ??
       levels[0]!,
-    [levels, selectedLevelId, unlockedLevels]
+    [levels, selectedLevelId, unlockedLevels],
   );
 
-  const activePreset =
-    activeLevel.sparringConfig.thematicPositions[presetIndex] ??
+  const activePreset = activeLevel.sparringConfig.thematicPositions[
+    presetIndex
+  ] ??
     activeLevel.sparringConfig.thematicPositions[0] ?? {
       name: "Standard Opening",
       fen: START_FEN,
@@ -155,7 +160,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       pgnText: string,
       levelId: number,
       color: "w" | "b",
-      botElo: number
+      botElo: number,
     ) => {
       const sessionId = gameSessionRef.current;
       const payload = { finalResult, pgnText, levelId, color, botElo };
@@ -177,7 +182,9 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         });
         if (!res.ok) {
           if (sessionId === gameSessionRef.current) {
-            setSaveError("Could not save game. Check your connection and retry.");
+            setSaveError(
+              "Could not save game. Check your connection and retry.",
+            );
           }
           return;
         }
@@ -198,11 +205,16 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         }
       }
     },
-    []
+    [],
   );
 
   const checkTerminalAndSave = useCallback(
-    (chess: Chess, color: "w" | "b", levelId: number, botElo: number): boolean => {
+    (
+      chess: Chess,
+      color: "w" | "b",
+      levelId: number,
+      botElo: number,
+    ): boolean => {
       if (!chess.isGameOver()) return false;
 
       let outcome: "win" | "loss" | "draw" = "draw";
@@ -212,7 +224,10 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         // Side to move is checkmated
         const loser = chess.turn();
         outcome = loser === color ? "loss" : "win";
-        reason = outcome === "win" ? "Checkmate! You beat the bot!" : "Checkmated by the bot.";
+        reason =
+          outcome === "win"
+            ? "Checkmate! You beat the bot!"
+            : "Checkmated by the bot.";
       } else if (chess.isStalemate()) {
         reason = "Draw by stalemate.";
       } else if (chess.isThreefoldRepetition()) {
@@ -231,7 +246,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       void persistCompletedGame(outcome, chess.pgn(), levelId, color, botElo);
       return true;
     },
-    [persistCompletedGame]
+    [persistCompletedGame],
   );
 
   const triggerBotReply = useCallback(
@@ -239,7 +254,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       sessionId: number,
       color: "w" | "b",
       levelId: number,
-      targetElo: number
+      targetElo: number,
     ) => {
       const engine = engineRef.current;
       const chess = chessRef.current;
@@ -302,7 +317,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         }
       }
     },
-    [checkTerminalAndSave]
+    [checkTerminalAndSave],
   );
 
   const evaluatePositionForSession = useCallback(
@@ -333,19 +348,20 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           }
         });
     },
-    []
+    [],
   );
 
   const startNewGame = useCallback(
     (
       nextLevel: LevelProgressSummary,
       nextPresetIdx: number,
-      nextColor: "w" | "b"
+      nextColor: "w" | "b",
     ) => {
       gameSessionRef.current += 1;
       const sessionId = gameSessionRef.current;
-      const preset =
-        nextLevel.sparringConfig.thematicPositions[nextPresetIdx] ??
+      const preset = nextLevel.sparringConfig.thematicPositions[
+        nextPresetIdx
+      ] ??
         nextLevel.sparringConfig.thematicPositions[0] ?? {
           name: "Standard Opening",
           fen: START_FEN,
@@ -385,13 +401,13 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           sessionId,
           nextColor,
           nextLevel.id,
-          nextLevel.sparringConfig.targetElo
+          nextLevel.sparringConfig.targetElo,
         );
       } else {
         evaluatePositionForSession(sessionId, freshFen);
       }
     },
-    [evaluatePositionForSession, triggerBotReply]
+    [evaluatePositionForSession, triggerBotReply],
   );
 
   // When engine finishes initial boot at move 0, either play bot opening or evaluate starting FEN once per session
@@ -412,7 +428,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
         sessionId,
         playerColor,
         activeLevel.id,
-        activeLevel.sparringConfig.targetElo
+        activeLevel.sparringConfig.targetElo,
       );
     } else {
       evaluatePositionForSession(sessionId, chessRef.current.fen());
@@ -465,7 +481,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           chess,
           playerColor,
           activeLevel.id,
-          activeLevel.sparringConfig.targetElo
+          activeLevel.sparringConfig.targetElo,
         )
       ) {
         return;
@@ -492,7 +508,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
             afterScore,
             playerColor,
             move.uci,
-            prevBestUci ?? undefined
+            prevBestUci ?? undefined,
           );
           const badgeStyle = BADGE_MAP[classification];
           setMoveBadge({
@@ -546,7 +562,10 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                 });
               })
               .catch(() => {});
-          } else if (classification === "best" || classification === "excellent") {
+          } else if (
+            classification === "best" ||
+            classification === "excellent"
+          ) {
             setCoachNote({
               kind: "success",
               title: `Strong move! (${applied.san})`,
@@ -563,7 +582,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           sessionId,
           playerColor,
           activeLevel.id,
-          activeLevel.sparringConfig.targetElo
+          activeLevel.sparringConfig.targetElo,
         );
       } catch {
         if (sessionId === gameSessionRef.current) setEngineStatus("ready");
@@ -580,7 +599,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       gameResult,
       playerColor,
       triggerBotReply,
-    ]
+    ],
   );
 
   const handleTakeBack = useCallback(
@@ -611,7 +630,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                 brush: "green",
               },
             ]
-          : []
+          : [],
       );
       setBestMoveUci(null);
       setBestPvUci([]);
@@ -625,7 +644,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
       evaluatePositionForSession(sessionId, restoredFen);
     },
-    [evaluatePositionForSession, gameResult, playerColor]
+    [evaluatePositionForSession, gameResult, playerColor],
   );
 
   const handleRequestHint = useCallback(async () => {
@@ -703,7 +722,9 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
     if (gameResult !== "in_progress") return;
     gameSessionRef.current += 1;
     setGameResult("loss");
-    setResultReason("You resigned. Review the game to spot key turning points!");
+    setResultReason(
+      "You resigned. Review the game to spot key turning points!",
+    );
     setHintArrow([]);
     setCoachNote(null);
     setEngineStatus("ready");
@@ -712,7 +733,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       chessRef.current.pgn() || "*",
       activeLevel.id,
       playerColor,
-      activeLevel.sparringConfig.targetElo
+      activeLevel.sparringConfig.targetElo,
     );
   }, [
     activeLevel.id,
@@ -729,7 +750,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
       {/* Compact Top Setup Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 ring-1 ring-amber-500/30">
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-warn/15 px-3 py-1.5 text-xs font-bold text-warn ring-1 ring-warn/30">
             <Swords className="h-4 w-4" aria-hidden="true" />
             <span>Guided Sparring</span>
           </span>
@@ -749,7 +770,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
               setPresetIndex(0);
               startNewGame(nextLevel, 0, playerColor);
             }}
-            className="min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-100"
+            className="min-h-11 rounded-md border border-line-strong bg-surface px-3 text-xs font-semibold text-ink"
           >
             {unlockedLevels.map((l) => (
               <option key={l.id} value={l.id}>
@@ -758,17 +779,17 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
             ))}
           </select>
 
-          <div className="flex items-center rounded-xl border border-slate-700 bg-slate-900 p-0.5">
+          <div className="flex items-center rounded-lg border border-line-strong bg-surface p-0.5">
             <button
               type="button"
               onClick={() => {
                 setPlayerColor("w");
                 startNewGame(activeLevel, presetIndex, "w");
               }}
-              className={`min-h-11 min-w-11 rounded-lg px-3 text-xs font-semibold transition ${
+              className={`min-h-11 min-w-11 rounded-md px-3 text-xs font-semibold transition ${
                 playerColor === "w"
-                  ? "bg-slate-100 text-slate-950"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-ink text-paper"
+                  : "text-ink-2 hover:text-ink"
               }`}
             >
               White
@@ -779,10 +800,10 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                 setPlayerColor("b");
                 startNewGame(activeLevel, presetIndex, "b");
               }}
-              className={`min-h-11 min-w-11 rounded-lg px-3 text-xs font-semibold transition ${
+              className={`min-h-11 min-w-11 rounded-md px-3 text-xs font-semibold transition ${
                 playerColor === "b"
-                  ? "bg-slate-700 text-white"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-muted text-ink"
+                  : "text-ink-2 hover:text-ink"
               }`}
             >
               Black
@@ -792,14 +813,14 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
         <span
           data-testid="engine-status"
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+          className={`inline-flex items-center gap-1.5 text-xs font-medium ${
             engineStatus === "ready"
-              ? "bg-emerald-500/15 text-emerald-300"
+              ? "text-accent"
               : engineStatus === "thinking"
-                ? "bg-amber-500/15 text-amber-300"
+                ? "text-warn"
                 : engineStatus === "error"
-                  ? "bg-rose-500/15 text-rose-300"
-                  : "bg-slate-800 text-slate-300"
+                  ? "text-danger"
+                  : "text-ink-3"
           }`}
         >
           <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
@@ -848,14 +869,16 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           {/* Primary Sparring Action Bar (Above the Fold on Phones!) */}
           <div
             data-testid="sparring-primary-controls"
-            className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-3"
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3"
           >
             <button
               type="button"
               data-testid="sparring-hint-button"
-              disabled={gameResult !== "in_progress" || engineStatus !== "ready"}
+              disabled={
+                gameResult !== "in_progress" || engineStatus !== "ready"
+              }
               onClick={() => void handleRequestHint()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-warn/40 bg-warn/10 px-3 text-xs font-semibold text-warn hover:bg-warn/20 disabled:opacity-50"
             >
               <Lightbulb className="h-4 w-4" aria-hidden="true" />
               <span>Hint Arrow</span>
@@ -868,7 +891,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                 gameResult !== "in_progress" || historySans.length === 0
               }
               onClick={() => handleTakeBack()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-transparent px-3 text-xs font-semibold text-ink-2 hover:bg-sunken disabled:opacity-50"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>Take Back</span>
@@ -876,8 +899,10 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
 
             <button
               type="button"
-              onClick={() => startNewGame(activeLevel, presetIndex, playerColor)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+              onClick={() =>
+                startNewGame(activeLevel, presetIndex, playerColor)
+              }
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-transparent px-3 text-xs font-semibold text-ink-2 hover:bg-sunken"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>New Game</span>
@@ -888,7 +913,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                 type="button"
                 data-testid="sparring-resign-button"
                 onClick={handleResign}
-                className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-500/20"
+                className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md border border-danger/40 bg-danger/10 px-3 text-xs font-semibold text-danger hover:bg-danger/20"
               >
                 <Flag className="h-4 w-4" aria-hidden="true" />
                 <span>Resign</span>
@@ -900,22 +925,20 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           {gameResult !== "in_progress" && (
             <section
               data-testid="sparring-result-banner"
-              className={`flex flex-col gap-3 rounded-2xl border p-4 ${
+              className={`flex flex-col gap-3 rounded-xl border p-4 ${
                 gameResult === "win"
-                  ? "border-emerald-500/50 bg-emerald-500/15"
-                  : "border-slate-700 bg-slate-900"
+                  ? "border-accent/50 bg-accent/15"
+                  : "border-line-strong bg-surface"
               }`}
             >
               <div className="flex items-center gap-2">
                 <Trophy
                   className={`h-5 w-5 ${
-                    gameResult === "win"
-                      ? "text-emerald-300"
-                      : "text-amber-300"
+                    gameResult === "win" ? "text-accent" : "text-warn"
                   }`}
                   aria-hidden="true"
                 />
-                <h2 className="text-base font-bold text-white">
+                <h2 className="text-base font-semibold text-ink">
                   {gameResult === "win"
                     ? "Victory — Mastery Gate Sparring Win Recorded!"
                     : gameResult === "draw"
@@ -923,24 +946,24 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                       : "Game Complete"}
                 </h2>
               </div>
-              <p className="text-xs text-slate-200">{resultReason}</p>
+              <p className="text-xs text-ink-2">{resultReason}</p>
               <div className="flex flex-wrap items-center gap-2">
                 {savedGameId ? (
                   <Link
                     href={`/games/${savedGameId}`}
                     data-testid="sparring-review-link"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-strong"
                   >
                     <span>Review Gameplay &amp; Improvements</span>
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 ) : savingGame ? (
-                  <span className="inline-flex min-h-11 items-center text-xs text-slate-300">
+                  <span className="inline-flex min-h-11 items-center text-xs text-ink-2">
                     Saving game...
                   </span>
                 ) : saveError && pendingSavePayload ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-rose-300">{saveError}</span>
+                    <span className="text-xs text-danger">{saveError}</span>
                     <button
                       type="button"
                       onClick={() =>
@@ -949,17 +972,17 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                           pendingSavePayload.pgnText,
                           pendingSavePayload.levelId,
                           pendingSavePayload.color,
-                          pendingSavePayload.botElo
+                          pendingSavePayload.botElo,
                         )
                       }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 text-xs font-semibold text-rose-100 hover:bg-rose-500/25"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-danger/50 bg-danger/15 px-3 text-xs font-semibold text-danger hover:bg-danger/25"
                     >
                       <RefreshCw className="h-4 w-4" aria-hidden="true" />
                       <span>Retry Save</span>
                     </button>
                   </div>
                 ) : (
-                  <span className="inline-flex min-h-11 items-center text-xs text-slate-300">
+                  <span className="inline-flex min-h-11 items-center text-xs text-ink-2">
                     Game not yet saved
                   </span>
                 )}
@@ -968,7 +991,7 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                   onClick={() =>
                     startNewGame(activeLevel, presetIndex, playerColor)
                   }
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-white hover:bg-slate-700"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-transparent px-4 text-xs font-semibold text-ink hover:bg-sunken"
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   <span>Rematch</span>
@@ -1009,8 +1032,8 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
           {/* Thematic Position Switcher & Move History */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
             {activeLevel.sparringConfig.thematicPositions.length > 1 && (
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-line bg-surface p-3">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-3">
                   Thematic Starting Positions
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -1024,37 +1047,37 @@ export function SparringArena({ levels, initialLevelId }: SparringArenaProps) {
                           setPlayerColor(preset.playerColor);
                           startNewGame(activeLevel, idx, preset.playerColor);
                         }}
-                        className={`min-h-11 rounded-xl px-3 text-xs font-semibold transition ${
+                        className={`min-h-11 rounded-md px-3 text-xs font-semibold transition ${
                           idx === presetIndex
-                            ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40"
-                            : "border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-800"
+                            ? "bg-accent/20 text-accent ring-1 ring-accent/40"
+                            : "border border-line-strong bg-transparent text-ink-2 hover:bg-sunken"
                         }`}
                       >
                         {preset.name}
                       </button>
-                    )
+                    ),
                   )}
                 </div>
               </div>
             )}
 
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3">
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="rounded-xl border border-line bg-surface p-3">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-3">
                 Moves ({Math.ceil(historySans.length / 2)})
               </p>
               {historySans.length === 0 ? (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-3">
                   Make your first move on the board to begin sparring.
                 </p>
               ) : (
                 <div
                   data-testid="sparring-move-list"
-                  className="flex max-h-28 flex-wrap gap-x-2 gap-y-1 overflow-y-auto font-mono text-xs text-slate-200"
+                  className="flex max-h-28 flex-wrap gap-x-2 gap-y-1 overflow-y-auto font-mono text-xs text-ink-2"
                 >
                   {historySans.map((san, idx) => (
                     <span key={`${idx}-${san}`}>
                       {idx % 2 === 0 ? (
-                        <span className="mr-1 text-slate-500">
+                        <span className="mr-1 text-ink-3">
                           {Math.floor(idx / 2) + 1}.
                         </span>
                       ) : null}

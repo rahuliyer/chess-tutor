@@ -81,7 +81,7 @@ function computeLegalDests(fen: string): Map<Key, Key[]> {
 
 function squareToPercentCoords(
   square: Key,
-  orientation: "white" | "black"
+  orientation: "white" | "black",
 ): { leftPercent: number; topPercent: number } {
   const fileIndex = square.charCodeAt(0) - 97; // 0..7 for a..h
   const rankIndex = Number(square[1]) - 1; // 0..7 for 1..8
@@ -95,7 +95,7 @@ function squareToPercentCoords(
 
 function pointerEventToSquare(
   e: ReactPointerEvent<HTMLDivElement>,
-  orientation: "white" | "black"
+  orientation: "white" | "black",
 ): Key | null {
   const rect = e.currentTarget.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return null;
@@ -131,7 +131,7 @@ export function ChessBoard({
   lastMove,
   arrows = [],
   moveBadge = null,
-  theme = "green",
+  theme = "walnut",
   showDrawToggle = false,
   resetNonce = 0,
   onMove,
@@ -188,7 +188,7 @@ export function ChessBoard({
         apiRef.current?.set({ fen: fenRef.current });
       }
     },
-    []
+    [],
   );
 
   const handleUserMove = useCallback(
@@ -212,7 +212,7 @@ export function ChessBoard({
         apiRef.current?.set({ fen: fenRef.current });
       }
     },
-    [commitMove]
+    [commitMove],
   );
 
   const mergedShapes = useMemo<DrawShape[]>(() => {
@@ -323,7 +323,7 @@ export function ChessBoard({
 
     setUserArrows((prev) => {
       const existsIdx = prev.findIndex(
-        (a) => a.orig === newArrow.orig && a.dest === newArrow.dest
+        (a) => a.orig === newArrow.orig && a.dest === newArrow.dest,
       );
       if (existsIdx >= 0) {
         return prev.filter((_, idx) => idx !== existsIdx);
@@ -341,7 +341,7 @@ export function ChessBoard({
     <div className="flex w-full flex-col gap-2">
       <div
         data-testid="chess-board-container"
-        className={`relative aspect-square w-full overflow-hidden rounded-xl shadow-lg ring-1 ring-slate-700/80 board-touch-lock cg-theme-${theme}`}
+        className={`relative aspect-square w-full overflow-hidden rounded-[3px] shadow-[0_1px_2px_rgb(40_25_10/0.25),0_8px_24px_-12px_rgb(40_25_10/0.45)] ring-1 ring-black/20 board-touch-lock cg-theme-${theme}`}
       >
         <div ref={boardRef} className="h-full w-full" />
 
@@ -351,7 +351,7 @@ export function ChessBoard({
             data-testid="touch-arrow-overlay"
             onPointerDown={handleDrawPointerDown}
             onPointerUp={handleDrawPointerUp}
-            className="absolute inset-0 z-20 cursor-crosshair bg-emerald-500/5 ring-2 ring-inset ring-emerald-400/60"
+            className="absolute inset-0 z-20 cursor-crosshair bg-accent/5 ring-2 ring-inset ring-accent/60"
             aria-label="Touch arrow drawing canvas"
           />
         )}
@@ -361,7 +361,7 @@ export function ChessBoard({
           <div
             data-testid="move-quality-badge"
             title={moveBadge.label ?? moveBadge.symbol}
-            className="pointer-events-none absolute z-10 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-md ring-2 ring-slate-950/80"
+            className="pointer-events-none absolute z-10 flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-md ring-2 ring-white/90"
             style={{
               backgroundColor: moveBadge.color,
               left: `calc(${badgePos.leftPercent}% + 12.5% - 14px)`,
@@ -378,11 +378,11 @@ export function ChessBoard({
             role="dialog"
             aria-modal="true"
             aria-label="Choose promotion piece"
-            className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+            className="absolute inset-0 z-30 flex items-center justify-center bg-paper/70 p-4 backdrop-blur-sm"
           >
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-2xl">
-              <p className="text-sm font-semibold text-slate-100">
-                Promote Pawn
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface p-4 shadow-xl">
+              <p className="font-serif text-base font-semibold text-ink">
+                Promote pawn
               </p>
               <div className="grid grid-cols-4 gap-2">
                 {PROMOTION_CHOICES.map((choice) => (
@@ -395,14 +395,14 @@ export function ChessBoard({
                       setPendingPromotion(null);
                       commitMove(pending.from, pending.to, choice.piece);
                     }}
-                    className="flex min-h-14 min-w-14 flex-col items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-2xl text-slate-50 transition hover:border-emerald-400 hover:bg-slate-700 active:scale-95"
+                    className="flex min-h-14 min-w-14 flex-col items-center justify-center rounded-md border border-line-strong bg-transparent text-2xl text-ink transition hover:border-accent hover:bg-sunken active:scale-95"
                   >
                     <span>
                       {pendingPromotion.color === "w"
                         ? choice.glyphWhite
                         : choice.glyphBlack}
                     </span>
-                    <span className="text-[10px] font-medium text-slate-300">
+                    <span className="text-[10px] font-medium text-ink-2">
                       {choice.label}
                     </span>
                   </button>
@@ -414,7 +414,7 @@ export function ChessBoard({
                   setPendingPromotion(null);
                   apiRef.current?.set({ fen: fenRef.current });
                 }}
-                className="min-h-11 rounded-lg px-4 text-xs font-medium text-slate-400 hover:text-slate-200"
+                className="min-h-11 rounded-md px-4 text-xs font-medium text-ink-3 hover:text-ink-2"
               >
                 Cancel
               </button>
@@ -430,21 +430,23 @@ export function ChessBoard({
             type="button"
             aria-pressed={drawMode}
             onClick={() => setDrawMode((prev) => !prev)}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3.5 text-xs font-semibold transition ${
               drawMode
-                ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200"
-                : "border-slate-700/80 bg-slate-900/90 text-slate-300 hover:bg-slate-800"
+                ? "border-accent/70 bg-accent/20 text-accent"
+                : "border-line-strong bg-surface text-ink-2 hover:bg-sunken"
             }`}
           >
             <Pencil className="h-4 w-4" aria-hidden="true" />
-            <span>{drawMode ? "Drawing Arrows (Tap to Move Off)" : "Draw Arrows"}</span>
+            <span>
+              {drawMode ? "Drawing arrows — tap to stop" : "Draw arrows"}
+            </span>
           </button>
 
           {userArrows.length > 0 && (
             <button
               type="button"
               onClick={() => setUserArrows([])}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 text-xs font-medium text-slate-300 hover:bg-slate-800"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-xs font-medium text-ink-2 hover:bg-sunken"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               <span>Clear</span>

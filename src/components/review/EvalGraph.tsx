@@ -38,10 +38,19 @@ export function EvalGraph({
         ? PAD_X
         : PAD_X + (idx / (scores.length - 1)) * usableW;
     const y = PAD_Y + ((100 - winPct) / 100) * usableH;
-    return { idx, x, y, winPct, score, classification: classifications[idx] ?? null };
+    return {
+      idx,
+      x,
+      y,
+      winPct,
+      score,
+      classification: classifications[idx] ?? null,
+    };
   });
 
-  const polyline = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const polyline = points
+    .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+    .join(" ");
   const areaPath =
     `M ${points[0]!.x.toFixed(1)} ${midY.toFixed(1)} ` +
     points.map((p) => `L ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ") +
@@ -55,13 +64,11 @@ export function EvalGraph({
   return (
     <div
       data-testid="eval-graph"
-      className="flex flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-3"
+      className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-3"
     >
-      <div className="flex items-center justify-between text-[11px] text-slate-400">
-        <span className="font-bold uppercase tracking-wider text-slate-300">
-          Evaluation Graph
-        </span>
-        <span className="font-mono text-emerald-300">
+      <div className="flex items-center justify-between text-[11px] text-ink-3">
+        <span className="eyebrow">Evaluation Graph</span>
+        <span className="font-mono text-accent">
           Ply {activePly} · {formatEvalScore(activePoint.score)}
         </span>
       </div>
@@ -70,7 +77,7 @@ export function EvalGraph({
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
         aria-label="Game evaluation graph showing White advantage across all moves"
-        className="h-24 w-full select-none overflow-visible rounded-xl bg-slate-950/90"
+        className="h-24 w-full select-none overflow-visible rounded-lg bg-sunken"
       >
         {/* 50% Equal Balance Centerline */}
         <line
@@ -78,18 +85,21 @@ export function EvalGraph({
           y1={midY}
           x2={WIDTH - PAD_X}
           y2={midY}
-          stroke="#475569"
+          style={{ stroke: "var(--line-strong)" }}
           strokeWidth="1"
           strokeDasharray="4 4"
         />
 
         {/* Advantage Fill */}
-        <path d={areaPath} fill="rgba(226, 232, 240, 0.16)" />
+        <path
+          d={areaPath}
+          style={{ fill: "color-mix(in oklab, var(--ink) 9%, transparent)" }}
+        />
 
         {/* Evaluation Curve */}
         <polyline
           fill="none"
-          stroke="#e2e8f0"
+          style={{ stroke: "var(--ink-2)" }}
           strokeWidth="2.25"
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -102,8 +112,8 @@ export function EvalGraph({
           y1={PAD_Y}
           x2={activePoint.x}
           y2={HEIGHT - PAD_Y}
-          stroke="#10b981"
-          strokeWidth="2"
+          style={{ stroke: "var(--accent)" }}
+          strokeWidth="1.5"
         />
 
         {/* Blunder & Mistake Markers */}
@@ -117,18 +127,17 @@ export function EvalGraph({
           }
           const fill =
             p.classification === "blunder"
-              ? "#f43f5e"
+              ? "var(--q-blunder)"
               : p.classification === "mistake"
-                ? "#f97316"
-                : "#eab308";
+                ? "var(--q-mistake)"
+                : "var(--q-inaccuracy)";
           return (
             <circle
               key={`marker-${p.idx}`}
               cx={p.x}
               cy={p.y}
               r={p.classification === "blunder" ? 4.5 : 3.5}
-              fill={fill}
-              stroke="#020617"
+              style={{ fill, stroke: "var(--sunken)" }}
               strokeWidth="1.2"
             />
           );
@@ -139,8 +148,7 @@ export function EvalGraph({
           cx={activePoint.x}
           cy={activePoint.y}
           r="5"
-          fill="#10b981"
-          stroke="#020617"
+          style={{ fill: "var(--accent)", stroke: "var(--sunken)" }}
           strokeWidth="1.5"
         />
 
@@ -165,19 +173,19 @@ export function EvalGraph({
         })}
       </svg>
 
-      <div className="flex items-center justify-between text-[11px] text-slate-500">
+      <div className="flex items-center justify-between text-[11px] text-ink-3">
         <span>Tap any point to jump to that move</span>
         <div className="flex items-center gap-2.5">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
+            <span className="h-2 w-2 rounded-full bg-danger" />
             Blunder
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-orange-500" />
+            <span className="h-2 w-2 rounded-full bg-warn" />
             Mistake
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-yellow-400" />
+            <span className="h-2 w-2 rounded-full bg-warn" />
             Inaccuracy
           </span>
         </div>

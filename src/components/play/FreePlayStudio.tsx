@@ -45,8 +45,7 @@ export interface FreePlayStudioProps {
   userEstimatedElo: number;
 }
 
-const START_FEN =
-  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 const ELO_PRESETS = [650, 900, 1200, 1500, 1800];
 
@@ -79,7 +78,7 @@ const SAMPLE_PGNS = [
 
 function inferResultFromPgn(
   chess: Chess,
-  playerColor: "w" | "b"
+  playerColor: "w" | "b",
 ): "win" | "loss" | "draw" {
   const headerResult = chess.header().Result;
   if (headerResult === "1-0") return playerColor === "w" ? "win" : "loss";
@@ -111,11 +110,11 @@ export function FreePlayStudio({
   // Free Play vs Bot state
   const defaultBotElo = Math.max(
     600,
-    Math.min(2000, Math.round(userEstimatedElo / 50) * 50)
+    Math.min(2000, Math.round(userEstimatedElo / 50) * 50),
   );
   const [targetElo, setTargetElo] = useState<number>(defaultBotElo);
   const [playerColor, setPlayerColor] = useState<"w" | "b">("w");
-  const [boardTheme, setBoardTheme] = useState<BoardTheme>("green");
+  const [boardTheme, setBoardTheme] = useState<BoardTheme>("walnut");
 
   const chessRef = useRef<Chess>(new Chess(START_FEN));
   const engineRef = useRef<StockfishBrowserClient | null>(null);
@@ -179,7 +178,7 @@ export function FreePlayStudio({
       finalResult: "win" | "loss" | "draw",
       pgn: string,
       color: "w" | "b",
-      botElo: number
+      botElo: number,
     ) => {
       const sessionId = gameSessionRef.current;
       setPendingSavePayload({ finalResult, pgnText: pgn, color, botElo });
@@ -201,7 +200,7 @@ export function FreePlayStudio({
         if (!res.ok) {
           if (sessionId === gameSessionRef.current) {
             setSaveError(
-              "Could not save game. Check your connection and retry."
+              "Could not save game. Check your connection and retry.",
             );
           }
           return;
@@ -239,7 +238,7 @@ export function FreePlayStudio({
         }
       }
     },
-    []
+    [],
   );
 
   const checkTerminalAndSave = useCallback(
@@ -271,7 +270,7 @@ export function FreePlayStudio({
       void persistCompletedGame(outcome, chess.pgn(), color, botElo);
       return true;
     },
-    [persistCompletedGame]
+    [persistCompletedGame],
   );
 
   const evaluatePositionForSession = useCallback(
@@ -294,7 +293,7 @@ export function FreePlayStudio({
           if (sessionId === gameSessionRef.current) setEngineStatus("ready");
         });
     },
-    []
+    [],
   );
 
   const triggerBotReply = useCallback(
@@ -353,7 +352,7 @@ export function FreePlayStudio({
         if (sessionId === gameSessionRef.current) setEngineStatus("ready");
       }
     },
-    [checkTerminalAndSave]
+    [checkTerminalAndSave],
   );
 
   const startNewGame = useCallback(
@@ -381,7 +380,7 @@ export function FreePlayStudio({
         evaluatePositionForSession(sessionId, START_FEN);
       }
     },
-    [evaluatePositionForSession, triggerBotReply]
+    [evaluatePositionForSession, triggerBotReply],
   );
 
   useEffect(() => {
@@ -468,7 +467,7 @@ export function FreePlayStudio({
       playerColor,
       targetElo,
       triggerBotReply,
-    ]
+    ],
   );
 
   const handleTakeBack = useCallback(() => {
@@ -496,14 +495,14 @@ export function FreePlayStudio({
     gameSessionRef.current += 1;
     setGameResult("loss");
     setResultReason(
-      "Game ended by resignation. Open the Post-Game Review for move-by-move blunder analysis!"
+      "Game ended by resignation. Open the Post-Game Review for move-by-move blunder analysis!",
     );
     setEngineStatus("ready");
     void persistCompletedGame(
       "loss",
       chessRef.current.pgn() || "*",
       playerColor,
-      targetElo
+      targetElo,
     );
   }, [gameResult, persistCompletedGame, playerColor, targetElo]);
 
@@ -519,13 +518,15 @@ export function FreePlayStudio({
       parsedChess.loadPgn(trimmed);
     } catch {
       setImportError(
-        "Could not parse that PGN. Check that all moves are legal standard chess notation."
+        "Could not parse that PGN. Check that all moves are legal standard chess notation.",
       );
       return;
     }
 
     if (parsedChess.history().length === 0) {
-      setImportError("That PGN has no moves yet. Import a game with at least 1 move.");
+      setImportError(
+        "That PGN has no moves yet. Import a game with at least 1 move.",
+      );
       return;
     }
 
@@ -568,7 +569,7 @@ export function FreePlayStudio({
         <div
           role="tablist"
           aria-label="Free Play and PGN Import"
-          className="inline-flex rounded-xl border border-slate-800 bg-slate-900 p-1"
+          className="inline-flex rounded-lg border border-line bg-surface p-1"
         >
           <button
             type="button"
@@ -576,10 +577,10 @@ export function FreePlayStudio({
             aria-selected={activeTab === "bot"}
             data-testid="play-tab-bot"
             onClick={() => setActiveTab("bot")}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold transition ${
               activeTab === "bot"
-                ? "bg-emerald-500 text-slate-950"
-                : "text-slate-300 hover:text-white"
+                ? "bg-accent text-on-accent"
+                : "text-ink-2 hover:text-ink"
             }`}
           >
             <Swords className="h-4 w-4" aria-hidden="true" />
@@ -591,10 +592,10 @@ export function FreePlayStudio({
             aria-selected={activeTab === "import"}
             data-testid="play-tab-import"
             onClick={() => setActiveTab("import")}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold transition ${
               activeTab === "import"
-                ? "bg-emerald-500 text-slate-950"
-                : "text-slate-300 hover:text-white"
+                ? "bg-accent text-on-accent"
+                : "text-ink-2 hover:text-ink"
             }`}
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
@@ -606,12 +607,12 @@ export function FreePlayStudio({
           data-testid="freeplay-engine-status"
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
             engineStatus === "ready"
-              ? "bg-emerald-500/15 text-emerald-300"
+              ? "bg-accent/15 text-accent"
               : engineStatus === "thinking"
-                ? "bg-amber-500/15 text-amber-300"
+                ? "bg-warn/15 text-warn"
                 : engineStatus === "error"
-                  ? "bg-rose-500/15 text-rose-300"
-                  : "bg-slate-800 text-slate-300"
+                  ? "bg-danger/15 text-danger"
+                  : "bg-sunken text-ink-2"
           }`}
         >
           <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
@@ -669,7 +670,7 @@ export function FreePlayStudio({
             {/* Above-the-Fold Primary Controls */}
             <div
               data-testid="freeplay-primary-controls"
-              className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-3"
+              className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3"
             >
               <button
                 type="button"
@@ -677,7 +678,7 @@ export function FreePlayStudio({
                   gameResult !== "in_progress" || historySans.length === 0
                 }
                 onClick={handleTakeBack}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-transparent px-3 text-xs font-semibold text-ink-2 hover:bg-sunken disabled:opacity-50"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Take Back</span>
@@ -686,7 +687,7 @@ export function FreePlayStudio({
               <button
                 type="button"
                 onClick={() => startNewGame(playerColor, targetElo)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-transparent px-3 text-xs font-semibold text-ink-2 hover:bg-sunken"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 <span>New Game</span>
@@ -697,7 +698,7 @@ export function FreePlayStudio({
                   type="button"
                   data-testid="freeplay-resign-button"
                   onClick={handleResign}
-                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 text-xs font-semibold text-rose-200 hover:bg-rose-500/20"
+                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md border border-danger/40 bg-danger/10 px-3 text-xs font-semibold text-danger hover:bg-danger/20"
                 >
                   <Flag className="h-4 w-4" aria-hidden="true" />
                   <span>Resign</span>
@@ -709,14 +710,11 @@ export function FreePlayStudio({
             {gameResult !== "in_progress" && (
               <section
                 data-testid="freeplay-result-banner"
-                className="flex flex-col gap-2.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4"
+                className="flex flex-col gap-2.5 rounded-xl border border-accent/40 bg-accent/10 p-4"
               >
                 <div className="flex items-center gap-2">
-                  <Trophy
-                    className="h-5 w-5 text-emerald-300"
-                    aria-hidden="true"
-                  />
-                  <h2 className="text-sm font-bold text-white">
+                  <Trophy className="h-5 w-5 text-accent" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold text-ink">
                     {gameResult === "win"
                       ? "Victory!"
                       : gameResult === "draw"
@@ -724,24 +722,24 @@ export function FreePlayStudio({
                         : "Game Complete"}
                   </h2>
                 </div>
-                <p className="text-xs text-slate-200">{resultReason}</p>
+                <p className="text-xs text-ink-2">{resultReason}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   {savedGameId ? (
                     <Link
                       href={`/games/${savedGameId}`}
                       data-testid="freeplay-review-link"
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-strong"
                     >
                       <span>Open Post-Game Blunder Review</span>
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Link>
                   ) : savingGame ? (
-                    <span className="inline-flex min-h-11 items-center text-xs text-slate-300">
+                    <span className="inline-flex min-h-11 items-center text-xs text-ink-2">
                       Saving game...
                     </span>
                   ) : saveError && pendingSavePayload ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs text-rose-300">{saveError}</span>
+                      <span className="text-xs text-danger">{saveError}</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -749,10 +747,10 @@ export function FreePlayStudio({
                             pendingSavePayload.finalResult,
                             pendingSavePayload.pgnText,
                             pendingSavePayload.color,
-                            pendingSavePayload.botElo
+                            pendingSavePayload.botElo,
                           )
                         }
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-500/50 bg-rose-500/15 px-3 text-xs font-semibold text-rose-100"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-danger/50 bg-danger/15 px-3 text-xs font-semibold text-danger"
                       >
                         <RefreshCw className="h-4 w-4" aria-hidden="true" />
                         <span>Retry Save</span>
@@ -764,15 +762,15 @@ export function FreePlayStudio({
             )}
 
             {/* Opponent Strength & Side Controls */}
-            <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+            <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="freeplay-elo-slider"
-                  className="text-xs font-bold uppercase tracking-wider text-slate-300"
+                  className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-2"
                 >
                   Bot Strength
                 </label>
-                <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-300">
+                <span className="rounded-lg bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent">
                   {targetElo} Elo
                 </span>
               </div>
@@ -787,7 +785,7 @@ export function FreePlayStudio({
                 onChange={(e) => {
                   setTargetElo(Number(e.target.value));
                 }}
-                className="h-2 w-full cursor-pointer accent-emerald-500"
+                className="h-2 w-full cursor-pointer accent-[var(--accent)]"
               />
 
               <div className="flex flex-wrap gap-1.5">
@@ -799,10 +797,10 @@ export function FreePlayStudio({
                       setTargetElo(elo);
                       startNewGame(playerColor, elo);
                     }}
-                    className={`min-h-11 rounded-xl border px-3 text-xs font-semibold transition ${
+                    className={`min-h-11 rounded-md border px-3 text-xs font-semibold transition ${
                       targetElo === elo
-                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                        : "border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800"
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-line-strong bg-transparent text-ink-2 hover:bg-sunken"
                     }`}
                   >
                     {elo}
@@ -810,9 +808,9 @@ export function FreePlayStudio({
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-slate-400">Play as:</span>
+                  <span className="text-xs text-ink-3">Play as:</span>
                   {(["w", "b"] as const).map((color) => (
                     <button
                       key={color}
@@ -821,10 +819,10 @@ export function FreePlayStudio({
                         setPlayerColor(color);
                         startNewGame(color, targetElo);
                       }}
-                      className={`min-h-11 rounded-xl border px-3 text-xs font-semibold ${
+                      className={`min-h-11 rounded-md border px-3 text-xs font-semibold ${
                         playerColor === color
-                          ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                          : "border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800"
+                          ? "border-accent bg-accent/15 text-accent"
+                          : "border-line-strong bg-transparent text-ink-2 hover:bg-sunken"
                       }`}
                     >
                       {color === "w" ? "White" : "Black"}
@@ -839,31 +837,31 @@ export function FreePlayStudio({
                   id="freeplay-theme-select"
                   value={boardTheme}
                   onChange={(e) => setBoardTheme(e.target.value as BoardTheme)}
-                  className="min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs text-slate-200"
+                  className="min-h-11 rounded-md border border-line-strong bg-transparent px-3 text-xs text-ink-2"
                 >
-                  <option value="green">Green Board</option>
-                  <option value="slate">Slate Board</option>
-                  <option value="walnut">Walnut Board</option>
+                  <option value="walnut">Walnut board</option>
+                  <option value="green">Green board</option>
+                  <option value="slate">Slate board</option>
                 </select>
               </div>
             </section>
 
             {/* Compact Move History */}
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <section className="rounded-xl border border-line bg-surface p-3">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-3">
                 Moves ({historySans.length} plies)
               </p>
               {historySans.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-3">
                   Make your first move on the board to begin! Every finished
                   game opens directly into full Stockfish blunder review.
                 </p>
               ) : (
-                <div className="flex max-h-24 flex-wrap gap-x-2 gap-y-1 overflow-y-auto font-mono text-xs text-slate-200">
+                <div className="flex max-h-24 flex-wrap gap-x-2 gap-y-1 overflow-y-auto font-mono text-xs text-ink-2">
                   {historySans.map((san, idx) => (
                     <span key={`${idx}-${san}`}>
                       {idx % 2 === 0 ? (
-                        <span className="mr-1 text-slate-500">
+                        <span className="mr-1 text-ink-3">
                           {Math.floor(idx / 2) + 1}.
                         </span>
                       ) : null}
@@ -879,15 +877,15 @@ export function FreePlayStudio({
 
       {/* TAB 2: IMPORT PGN FOR FULL POST-GAME REVIEW */}
       {activeTab === "import" && (
-        <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-6">
+        <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-xl border border-line bg-surface p-4 sm:p-6">
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2 text-emerald-300">
+            <div className="flex items-center gap-2 text-accent">
               <FileText className="h-5 w-5" aria-hidden="true" />
-              <h1 className="text-lg font-bold text-white">
+              <h1 className="text-lg font-semibold text-ink">
                 Import PGN for Blunder Analysis &amp; Coach Review
               </h1>
             </div>
-            <p className="text-xs leading-relaxed text-slate-300">
+            <p className="text-xs leading-relaxed text-ink-2">
               Paste a game from Lichess, Chess.com, or over-the-board play.
               Stockfish 19 WASM will evaluate every ply in your browser, plot an
               interactive Evaluation Graph, and generate a personalized Coach
@@ -908,7 +906,7 @@ export function FreePlayStudio({
                   setImportColor(sample.playerColor);
                   setImportError(null);
                 }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-3.5 text-xs font-semibold text-accent hover:bg-accent/20"
               >
                 <span>{sample.label}</span>
               </button>
@@ -918,7 +916,7 @@ export function FreePlayStudio({
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="pgn-import-textarea"
-              className="text-xs font-semibold text-slate-300"
+              className="text-xs font-semibold text-ink-2"
             >
               Game PGN
             </label>
@@ -932,13 +930,13 @@ export function FreePlayStudio({
                 if (importError) setImportError(null);
               }}
               placeholder="1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 ..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-line-strong bg-sunken p-3 font-mono text-xs text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-300">
+              <span className="text-xs font-semibold text-ink-2">
                 Review from my side:
               </span>
               {(["w", "b"] as const).map((color) => (
@@ -946,10 +944,10 @@ export function FreePlayStudio({
                   key={color}
                   type="button"
                   onClick={() => setImportColor(color)}
-                  className={`min-h-11 rounded-xl border px-3.5 text-xs font-semibold ${
+                  className={`min-h-11 rounded-md border px-3.5 text-xs font-semibold ${
                     importColor === color
-                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                      : "border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800"
+                      ? "border-accent bg-accent/15 text-accent"
+                      : "border-line-strong bg-transparent text-ink-2 hover:bg-sunken"
                   }`}
                 >
                   {color === "w" ? "White" : "Black"}
@@ -962,7 +960,7 @@ export function FreePlayStudio({
               data-testid="pgn-import-submit"
               disabled={importing}
               onClick={() => void handleImportSubmit()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-5 text-xs font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-50"
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -975,7 +973,7 @@ export function FreePlayStudio({
             <p
               role="alert"
               data-testid="pgn-import-error"
-              className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+              className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
             >
               {importError}
             </p>
@@ -984,19 +982,17 @@ export function FreePlayStudio({
       )}
 
       {/* RECENT GAMES LIST (1-Tap jump to Post-Game Review) */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+      <section className="rounded-xl border border-line bg-surface p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <History className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-            <h2 className="text-sm font-bold text-white">Recent Games</h2>
+            <History className="h-4 w-4 text-accent" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-ink">Recent Games</h2>
           </div>
-          <span className="text-xs text-slate-400">
-            {recentGames.length} saved
-          </span>
+          <span className="text-xs text-ink-3">{recentGames.length} saved</span>
         </div>
 
         {recentGames.length === 0 ? (
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-ink-3">
             No games saved yet. Play a sparring match, start a Free Play game
             above, or import a PGN to unlock your Post-Game Review archive.
           </p>
@@ -1010,32 +1006,30 @@ export function FreePlayStudio({
                   key={g.id}
                   href={`/games/${g.id}`}
                   data-testid={`recent-game-${g.id}`}
-                  className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-xs transition hover:border-emerald-500/50 hover:bg-slate-900"
+                  className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-line bg-transparent px-3 py-2.5 text-xs transition hover:border-accent/50 hover:bg-surface"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-100">
+                    <div className="flex items-center gap-1.5 font-semibold text-ink">
                       <span>{formatModeLabel(g.mode)}</span>
                       {g.botElo ? (
-                        <span className="text-slate-400">· {g.botElo} Elo</span>
+                        <span className="text-ink-3">· {g.botElo} Elo</span>
                       ) : null}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
+                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-ink-3">
                       <span
                         className={
                           g.result === "win"
-                            ? "font-semibold text-emerald-300"
+                            ? "font-semibold text-accent"
                             : g.result === "loss"
-                              ? "font-semibold text-rose-300"
-                              : "font-semibold text-amber-300"
+                              ? "font-semibold text-danger"
+                              : "font-semibold text-warn"
                         }
                       >
                         {g.result.toUpperCase()}
                       </span>
-                      <span>
-                        {g.playerColor === "w" ? "White" : "Black"}
-                      </span>
+                      <span>{g.playerColor === "w" ? "White" : "Black"}</span>
                       {playerAcc != null ? (
-                        <span className="text-emerald-300">
+                        <span className="text-accent">
                           {Math.round(playerAcc)}% acc
                         </span>
                       ) : (
@@ -1044,7 +1038,7 @@ export function FreePlayStudio({
                     </div>
                   </div>
                   <ChevronRight
-                    className="h-4 w-4 shrink-0 text-slate-500"
+                    className="h-4 w-4 shrink-0 text-ink-3"
                     aria-hidden="true"
                   />
                 </Link>
