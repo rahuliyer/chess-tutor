@@ -170,19 +170,25 @@ describe("Turso / Drizzle database schema", () => {
       );
       fs.writeFileSync(
         path.join(tmpDir, ".env.local"),
-        'export TEST_LOAD_A="from-env-local"\nTEST_LOAD_C=\'quoted\'\n',
+        [
+          'export TEST_LOAD_A="from-env-local" # trailing comment',
+          "TEST_LOAD_C='quoted#hash' # another comment",
+          "TEST_LOAD_D=file:./local.db # local development",
+        ].join("\n") + "\n",
         "utf8"
       );
 
       delete process.env.TEST_LOAD_A;
       process.env.TEST_LOAD_B = "from-shell";
       delete process.env.TEST_LOAD_C;
+      delete process.env.TEST_LOAD_D;
 
       loadLocalEnv(tmpDir);
 
       expect(process.env.TEST_LOAD_A).toBe("from-env-local");
       expect(process.env.TEST_LOAD_B).toBe("from-shell");
-      expect(process.env.TEST_LOAD_C).toBe("quoted");
+      expect(process.env.TEST_LOAD_C).toBe("quoted#hash");
+      expect(process.env.TEST_LOAD_D).toBe("file:./local.db");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

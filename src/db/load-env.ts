@@ -1,6 +1,37 @@
 import fs from "node:fs";
 import path from "node:path";
 
+function parseEnvValue(rawValue: string): string {
+  const trimmed = rawValue.trim();
+  if (!trimmed) return "";
+
+  const first = trimmed[0];
+  if (first === '"' || first === "'") {
+    let out = "";
+    for (let i = 1; i < trimmed.length; i++) {
+      const ch = trimmed[i]!;
+      if (first === '"' && ch === "\\" && i + 1 < trimmed.length) {
+        const next = trimmed[i + 1]!;
+        if (next === "n") out += "\n";
+        else if (next === "r") out += "\r";
+        else if (next === "t") out += "\t";
+        else out += next;
+        i += 1;
+        continue;
+      }
+      if (ch === first) {
+        return out;
+      }
+      out += ch;
+    }
+    return out;
+  }
+
+  const hashIdx = trimmed.indexOf("#");
+  const withoutComment = hashIdx >= 0 ? trimmed.slice(0, hashIdx) : trimmed;
+  return withoutComment.trim();
+}
+
 /**
  * Loads `.env.local` and `.env` (matching Next.js precedence) for standalone CLI
  * scripts (`drizzle-kit`, `seed.ts`) without overriding variables already set in
@@ -29,15 +60,7 @@ export function loadLocalEnv(cwd = process.cwd()): void {
         continue;
       }
 
-      let value = normalized.slice(eqIdx + 1).trim();
-      if (
-        (value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))
-      ) {
-        value = value.slice(1, -1);
-      }
-
-      process.env[key] = value;
+      process.env[key] = parseEnvValue(normalized.slice(eqIdx + 1));
     }
   }
 }
