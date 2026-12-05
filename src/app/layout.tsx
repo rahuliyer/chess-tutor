@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { isClerkConfigured } from "@/lib/auth";
+import "@fontsource-variable/source-serif-4/opsz.css";
+import "@fontsource-variable/source-serif-4/opsz-italic.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Chess Tutor",
   },
 };
@@ -21,14 +23,17 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b1117",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f1e7" },
+    { media: "(prefers-color-scheme: dark)", color: "#16130f" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   const clerkEnabled = isClerkConfigured();
 
   const document = (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body className="antialiased">
         <AppShell clerkEnabled={clerkEnabled}>{children}</AppShell>
       </body>

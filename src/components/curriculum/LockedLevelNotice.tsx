@@ -11,15 +11,15 @@ export function LockedLevelNotice({
   levelTitle,
 }: LockedLevelNoticeProps) {
   return (
-    <section className="mx-auto my-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-6 text-center sm:p-8">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-800 text-amber-300">
+    <section className="mx-auto my-auto flex max-w-lg flex-col items-center gap-4 rounded-xl border border-line bg-surface p-6 text-center sm:p-8">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sunken text-warn">
         <Lock className="h-6 w-6" aria-hidden="true" />
       </div>
       <div className="space-y-1.5">
-        <h1 className="text-xl font-bold text-white">
+        <h1 className="text-xl font-semibold text-ink">
           Level {levelOrderIndex} Is Locked
         </h1>
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-ink-2">
           Master Level {Math.max(1, levelOrderIndex - 1)} (lessons, puzzles, and
           a sparring win) — or toggle &ldquo;Unlock All Levels&rdquo; on the
           Roadmap — to access <strong>{levelTitle}</strong>.
@@ -27,7 +27,7 @@ export function LockedLevelNotice({
       </div>
       <Link
         href="/"
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+        className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-5 text-sm font-semibold text-on-accent transition hover:bg-accent-strong"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         <span>Back to Roadmap</span>

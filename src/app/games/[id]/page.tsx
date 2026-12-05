@@ -23,13 +23,13 @@ export default async function SavedGameReviewPage({
 
   if (!user) {
     return (
-      <div className="mx-auto my-auto flex max-w-md flex-col items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center">
-        <p className="text-sm text-slate-300">
+      <div className="mx-auto my-auto flex max-w-md flex-col items-center gap-4 rounded-xl border border-line bg-surface p-6 text-center">
+        <p className="text-sm text-ink-2">
           Sign in to review your saved games.
         </p>
         <Link
           href="/sign-in"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-slate-950"
+          className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-sm font-semibold text-on-accent"
         >
           Sign In
         </Link>
@@ -49,7 +49,7 @@ export default async function SavedGameReviewPage({
 
   const matchedLevel =
     game.levelId != null
-      ? ALL_LEVELS.find((l) => l.id === game.levelId) ?? null
+      ? (ALL_LEVELS.find((l) => l.id === game.levelId) ?? null)
       : null;
 
   const record: GameReviewRecord = {

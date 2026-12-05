@@ -6,16 +6,16 @@ export default function SignUpPage() {
   if (!isClerkConfigured()) {
     return (
       <div className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="text-xl font-semibold text-slate-100">
+        <h1 className="text-xl font-semibold text-ink">
           Local Study Mode Active
         </h1>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-ink-3">
           Clerk keys are not configured in this environment. You can continue
           using Chess Tutor directly in local study mode.
         </p>
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 text-sm font-medium text-white transition hover:bg-emerald-500"
+          className="inline-flex min-h-11 items-center rounded-md bg-accent px-5 text-sm font-medium text-ink transition hover:bg-accent-strong"
         >
           Return to Roadmap
         </Link>

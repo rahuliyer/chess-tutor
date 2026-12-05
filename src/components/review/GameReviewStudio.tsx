@@ -18,7 +18,6 @@ import {
   Puzzle,
   RefreshCw,
   RotateCcw,
-  Sparkles,
   Target,
   Trophy,
 } from "lucide-react";
@@ -90,8 +89,7 @@ interface ExploreMoveState {
   evaluating: boolean;
 }
 
-const START_FEN =
-  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 const BADGE_STYLE: Record<
   MoveClassification,
@@ -99,38 +97,38 @@ const BADGE_STYLE: Record<
 > = {
   best: {
     symbol: "★",
-    color: "#10b981",
-    pill: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+    color: "var(--q-best)",
+    pill: "bg-accent/20 text-accent border-accent/40",
     label: "Best",
   },
   excellent: {
     symbol: "!",
-    color: "#22c55e",
-    pill: "bg-green-500/20 text-green-300 border-green-500/40",
+    color: "var(--q-excellent)",
+    pill: "bg-accent/20 text-accent border-accent/40",
     label: "Excellent",
   },
   good: {
     symbol: "✓",
-    color: "#38bdf8",
-    pill: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+    color: "var(--q-good)",
+    pill: "bg-info/15 text-info border-info/30",
     label: "Good",
   },
   inaccuracy: {
     symbol: "?!",
-    color: "#eab308",
-    pill: "bg-yellow-500/20 text-yellow-200 border-yellow-500/40",
+    color: "var(--q-inaccuracy)",
+    pill: "bg-warn/20 text-warn border-warn/40",
     label: "Inaccuracy",
   },
   mistake: {
     symbol: "?",
-    color: "#f97316",
-    pill: "bg-orange-500/20 text-orange-200 border-orange-500/40",
+    color: "var(--q-mistake)",
+    pill: "bg-warn/20 text-warn border-warn/40",
     label: "Mistake",
   },
   blunder: {
     symbol: "??",
-    color: "#f43f5e",
-    pill: "bg-rose-500/20 text-rose-200 border-rose-500/40",
+    color: "var(--q-blunder)",
+    pill: "bg-danger/20 text-danger border-danger/40",
     label: "Blunder",
   },
 };
@@ -183,7 +181,7 @@ function parseGameTimeline(pgn: string): ParsedTimeline {
 
 function parsePersistedAnalysis(
   raw: string | null,
-  expectedPlies: number
+  expectedPlies: number,
 ): FullGameAnalysis | null {
   if (!raw || expectedPlies === 0) return null;
   try {
@@ -240,7 +238,7 @@ function isUciLegalOnFen(fen: string, uci?: string | null): boolean {
 
 function buildTurningPointsForPlayer(
   plies: AnalyzedPly[],
-  playerColor: "w" | "b"
+  playerColor: "w" | "b",
 ): TurningPointSummary[] {
   const playerMistakes = plies
     .filter(
@@ -248,14 +246,14 @@ function buildTurningPointsForPlayer(
         p.color === playerColor &&
         (p.classification === "blunder" ||
           p.classification === "mistake" ||
-          p.classification === "inaccuracy")
+          p.classification === "inaccuracy"),
     )
     .sort((a, b) => b.cpl - a.cpl)
     .slice(0, 3);
 
   return playerMistakes.map((p) => {
     const bestMoveSan = p.bestMoveUci
-      ? uciLineToSan(p.fenBefore, [p.bestMoveUci])[0] ?? null
+      ? (uciLineToSan(p.fenBefore, [p.bestMoveUci])[0] ?? null)
       : null;
     const pvSan = uciLineToSan(p.fenBefore, p.bestPvUci.slice(0, 5));
     return {
@@ -278,20 +276,20 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
   const timeline = useMemo(() => parseGameTimeline(game.pgn), [game.pgn]);
   const initialAnalysis = useMemo(
     () => parsePersistedAnalysis(game.analysisJson, timeline.moves.length),
-    [game.analysisJson, timeline.moves.length]
+    [game.analysisJson, timeline.moves.length],
   );
   const initialReport = useMemo(
     () => parsePersistedReport(game.coachReportJson),
-    [game.coachReportJson]
+    [game.coachReportJson],
   );
 
   const [analysis, setAnalysis] = useState<FullGameAnalysis | null>(
-    initialAnalysis
+    initialAnalysis,
   );
   const [report, setReport] = useState<CoachGameReport | null>(initialReport);
   const [activePly, setActivePly] = useState<number>(timeline.moves.length);
   const [orientation, setOrientation] = useState<"white" | "black">(
-    game.playerColor === "w" ? "white" : "black"
+    game.playerColor === "w" ? "white" : "black",
   );
   const [showBestArrow, setShowBestArrow] = useState<boolean>(true);
   const [analyzing, setAnalyzing] = useState<boolean>(false);
@@ -327,15 +325,17 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
 
   const generateReportAndPersist = useCallback(
     async (full: FullGameAnalysis, sessionId: number) => {
-      const playerPlies = full.plies.filter((p) => p.color === game.playerColor);
+      const playerPlies = full.plies.filter(
+        (p) => p.color === game.playerColor,
+      );
       const blunders = playerPlies.filter(
-        (p) => p.classification === "blunder"
+        (p) => p.classification === "blunder",
       ).length;
       const mistakes = playerPlies.filter(
-        (p) => p.classification === "mistake"
+        (p) => p.classification === "mistake",
       ).length;
       const inaccuracies = playerPlies.filter(
-        (p) => p.classification === "inaccuracy"
+        (p) => p.classification === "inaccuracy",
       ).length;
       const accuracyPlayer =
         game.playerColor === "w" ? full.accuracyWhite : full.accuracyBlack;
@@ -343,7 +343,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
         game.playerColor === "w" ? full.acplWhite : full.acplBlack;
       const turningPoints = buildTurningPointsForPlayer(
         full.plies,
-        game.playerColor
+        game.playerColor,
       );
 
       let generatedReport: CoachGameReport | null = null;
@@ -395,16 +395,24 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
               : {}),
           }),
         });
-        if (!patchRes.ok && mountedRef.current && sessionId === analysisSessionRef.current) {
-          setPersistWarning("Analysis completed locally, but saving to cloud failed.");
+        if (
+          !patchRes.ok &&
+          mountedRef.current &&
+          sessionId === analysisSessionRef.current
+        ) {
+          setPersistWarning(
+            "Analysis completed locally, but saving to cloud failed.",
+          );
         }
       } catch {
         if (mountedRef.current && sessionId === analysisSessionRef.current) {
-          setPersistWarning("Analysis completed locally, but saving to cloud failed.");
+          setPersistWarning(
+            "Analysis completed locally, but saving to cloud failed.",
+          );
         }
       }
     },
-    [game.id, game.levelId, game.pgn, game.playerColor, game.result]
+    [game.id, game.levelId, game.pgn, game.playerColor, game.result],
   );
 
   const runFullAnalysis = useCallback(
@@ -432,7 +440,10 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
           full = await engine.analyzeFullGame(game.pgn, {
             depth: 9,
             onProgress: (done, total) => {
-              if (mountedRef.current && sessionId === analysisSessionRef.current) {
+              if (
+                mountedRef.current &&
+                sessionId === analysisSessionRef.current
+              ) {
                 setProgress({ done, total });
               }
             },
@@ -449,7 +460,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
       } catch {
         if (mountedRef.current && sessionId === analysisSessionRef.current) {
           setAnalysisError(
-            "Stockfish analysis was interrupted. Tap Retry Analysis to run it again."
+            "Stockfish analysis was interrupted. Tap Retry Analysis to run it again.",
           );
         }
       } finally {
@@ -458,7 +469,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
         }
       }
     },
-    [analysis, game.pgn, generateReportAndPersist, timeline.moves.length]
+    [analysis, game.pgn, generateReportAndPersist, timeline.moves.length],
   );
 
   // Auto-run analysis on first visit if not already persisted in Turso
@@ -479,7 +490,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
       setExploreMove(null);
       setActivePly(clamped);
     },
-    [timeline.moves.length]
+    [timeline.moves.length],
   );
 
   // Keyboard navigation (ArrowLeft / ArrowRight)
@@ -503,22 +514,25 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
   const mainLineFen =
     activePly === 0
       ? timeline.startFen
-      : timeline.moves[activePly - 1]?.fenAfter ?? timeline.startFen;
+      : (timeline.moves[activePly - 1]?.fenAfter ?? timeline.startFen);
 
   const displayedFen = exploreMove ? exploreMove.afterFen : mainLineFen;
   const currentMove =
-    !exploreMove && activePly > 0 ? timeline.moves[activePly - 1] ?? null : null;
+    !exploreMove && activePly > 0
+      ? (timeline.moves[activePly - 1] ?? null)
+      : null;
   const currentAnalyzed =
     !exploreMove && activePly > 0 && analysis
-      ? analysis.plies[activePly - 1] ?? null
+      ? (analysis.plies[activePly - 1] ?? null)
       : null;
   const nextAnalyzed =
-    !exploreMove && analysis ? analysis.plies[activePly] ?? null : null;
+    !exploreMove && analysis ? (analysis.plies[activePly] ?? null) : null;
 
   const displayedEval: EngineScore = useMemo(() => {
     if (exploreMove?.evalScore) return exploreMove.evalScore;
     if (currentAnalyzed) return currentAnalyzed.evalAfter;
-    if (activePly === 0 && analysis?.plies[0]) return analysis.plies[0].evalBefore;
+    if (activePly === 0 && analysis?.plies[0])
+      return analysis.plies[0].evalBefore;
     return { cp: 0, mate: null };
   }, [activePly, analysis, currentAnalyzed, exploreMove]);
 
@@ -604,14 +618,16 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                 evalScore: evalRes.score,
                 evaluating: false,
               }
-            : null
+            : null,
         );
       } catch {
         if (!mountedRef.current || token !== exploreSessionRef.current) return;
-        setExploreMove((prev) => (prev ? { ...prev, evaluating: false } : null));
+        setExploreMove((prev) =>
+          prev ? { ...prev, evaluating: false } : null,
+        );
       }
     },
-    [analyzing, mainLineFen]
+    [analyzing, mainLineFen],
   );
 
   // Graph scores & classifications arrays (length = N + 1)
@@ -641,11 +657,11 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
         game.playerColor === "w"
           ? analysis.accuracyBlack
           : analysis.accuracyWhite,
-      acpl:
-        game.playerColor === "w" ? analysis.acplWhite : analysis.acplBlack,
+      acpl: game.playerColor === "w" ? analysis.acplWhite : analysis.acplBlack,
       blunders: mine.filter((p) => p.classification === "blunder").length,
       mistakes: mine.filter((p) => p.classification === "mistake").length,
-      inaccuracies: mine.filter((p) => p.classification === "inaccuracy").length,
+      inaccuracies: mine.filter((p) => p.classification === "inaccuracy")
+        .length,
     };
   }, [analysis, game.playerColor]);
 
@@ -659,15 +675,14 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
   const backHref = game.mode === "sparring" ? "/sparring" : "/play";
 
   const coachFen = exploreMove ? exploreMove.baseFen : displayedFen;
-  const coachBestUci =
-    analysis?.plies[activePly]?.bestMoveUci ?? null;
+  const coachBestUci = analysis?.plies[activePly]?.bestMoveUci ?? null;
   const coachPvUci = analysis?.plies[activePly]?.bestPvUci ?? [];
 
-  const currentBestSan =
-    currentAnalyzed?.bestMoveUci
-      ? uciLineToSan(currentAnalyzed.fenBefore, [currentAnalyzed.bestMoveUci])[0] ??
-        null
-      : null;
+  const currentBestSan = currentAnalyzed?.bestMoveUci
+    ? (uciLineToSan(currentAnalyzed.fenBefore, [
+        currentAnalyzed.bestMoveUci,
+      ])[0] ?? null)
+    : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -676,18 +691,18 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
         <div className="flex items-center gap-2">
           <Link
             href={backHref}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-semibold text-ink-2 hover:bg-sunken"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back</span>
           </Link>
-          <h1 className="text-sm font-bold text-white sm:text-base">
+          <h1 className="text-sm font-semibold text-ink sm:text-base">
             Post-Game Blunder Review
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-emerald-300">
+          <span className="rounded-[4px] bg-sunken px-3 py-0.5 text-xs font-semibold text-accent">
             {game.mode === "sparring"
               ? "Guided Sparring"
               : game.mode === "free_play"
@@ -700,7 +715,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
               type="button"
               disabled={analyzing}
               onClick={() => void runFullAnalysis(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-xs font-semibold text-ink-2 hover:bg-sunken disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${analyzing ? "animate-spin" : ""}`}
@@ -717,9 +732,9 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
         <div
           data-testid="analysis-progress"
           role="status"
-          className="flex flex-col gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3.5"
+          className="flex flex-col gap-2 rounded-xl border border-accent/40 bg-accent/10 p-3.5"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-200">
+          <div className="flex items-center justify-between text-xs font-semibold text-accent">
             <span className="inline-flex items-center gap-2">
               <Cpu className="h-4 w-4 animate-pulse" aria-hidden="true" />
               <span>Stockfish 19 analyzing every move in your browser...</span>
@@ -728,9 +743,9 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
               {progress.done}/{progress.total}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
             <div
-              className="h-full rounded-full bg-emerald-400 transition-all duration-200"
+              className="h-full rounded-full bg-accent transition-all duration-200"
               style={{
                 width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%`,
               }}
@@ -742,13 +757,13 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
       {analysisError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/40 bg-danger/10 p-3 text-xs text-danger"
         >
           <span>{analysisError}</span>
           <button
             type="button"
             onClick={() => void runFullAnalysis(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-rose-500 px-3 font-bold text-slate-950"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-danger px-3 font-semibold text-on-accent"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Retry Analysis</span>
@@ -757,7 +772,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
       )}
 
       {persistWarning && (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <p className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
           {persistWarning}
         </p>
       )}
@@ -766,15 +781,15 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
       {timeline.moves.length === 0 ? (
         <section
           data-testid="review-empty-moves"
-          className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-5"
+          className="mx-auto flex w-full max-w-2xl flex-col gap-3 rounded-xl border border-line bg-surface p-5"
         >
-          <div className="flex items-center gap-2 text-emerald-300">
+          <div className="flex items-center gap-2 text-accent">
             <Trophy className="h-5 w-5" aria-hidden="true" />
-            <h2 className="text-base font-bold text-white">
+            <h2 className="text-base font-semibold text-ink">
               Game Recorded (0 Moves Played)
             </h2>
           </div>
-          <p className="text-xs leading-relaxed text-slate-300">
+          <p className="text-xs leading-relaxed text-ink-2">
             This game ended before any moves were played, so there are no plies
             to grade yet. Play a rematch or import a completed PGN to see the
             full Stockfish Evaluation Graph and Coach Report Card!
@@ -782,14 +797,14 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
           <div className="flex flex-wrap gap-2">
             <Link
               href={rematchHref}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-strong"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               <span>Play Rematch</span>
             </Link>
             <Link
               href="/play"
-              className="inline-flex min-h-11 items-center rounded-xl border border-slate-700 bg-slate-800 px-4 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+              className="inline-flex min-h-11 items-center rounded-md border border-line-strong bg-transparent px-4 text-xs font-semibold text-ink-2 hover:bg-sunken"
             >
               Import a PGN
             </Link>
@@ -835,7 +850,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
             {/* Above-the-Fold Primary Navigation & Arrow Controls */}
             <div
               data-testid="review-primary-controls"
-              className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-2.5"
+              className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-surface p-2.5"
             >
               <div className="flex items-center gap-1">
                 <button
@@ -843,7 +858,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   aria-label="Jump to start"
                   disabled={activePly === 0 && !exploreMove}
                   onClick={() => jumpToPly(0)}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line-strong bg-transparent text-ink-2 hover:bg-sunken disabled:opacity-40"
                 >
                   <ChevronFirst className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -852,14 +867,16 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   aria-label="Previous move"
                   data-testid="review-prev-button"
                   disabled={activePly === 0 && !exploreMove}
-                  onClick={() => jumpToPly(exploreMove ? activePly : activePly - 1)}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                  onClick={() =>
+                    jumpToPly(exploreMove ? activePly : activePly - 1)
+                  }
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line-strong bg-transparent text-ink-2 hover:bg-sunken disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <span
                   data-testid="review-ply-indicator"
-                  className="min-w-16 text-center font-mono text-xs font-semibold text-slate-200"
+                  className="min-w-16 text-center font-mono text-xs font-semibold text-ink-2"
                 >
                   {activePly}/{timeline.moves.length}
                 </span>
@@ -869,7 +886,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   data-testid="review-next-button"
                   disabled={activePly >= timeline.moves.length && !exploreMove}
                   onClick={() => jumpToPly(activePly + 1)}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line-strong bg-transparent text-ink-2 hover:bg-sunken disabled:opacity-40"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -878,7 +895,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   aria-label="Jump to end"
                   disabled={activePly >= timeline.moves.length && !exploreMove}
                   onClick={() => jumpToPly(timeline.moves.length)}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line-strong bg-transparent text-ink-2 hover:bg-sunken disabled:opacity-40"
                 >
                   <ChevronLast className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -890,10 +907,10 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   data-testid="review-best-arrow-toggle"
                   aria-pressed={showBestArrow}
                   onClick={() => setShowBestArrow((v) => !v)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold transition ${
                     showBestArrow
-                      ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
-                      : "border-slate-700 bg-slate-800 text-slate-300"
+                      ? "border-accent/50 bg-accent/15 text-accent"
+                      : "border-line-strong bg-transparent text-ink-2"
                   }`}
                 >
                   <Lightbulb className="h-4 w-4" aria-hidden="true" />
@@ -906,7 +923,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   onClick={() =>
                     setOrientation((o) => (o === "white" ? "black" : "white"))
                   }
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line-strong bg-transparent text-ink-2 hover:bg-sunken"
                 >
                   <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -917,12 +934,12 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
             {exploreMove ? (
               <div
                 data-testid="review-explore-banner"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/40 bg-sky-500/10 p-3 text-xs text-sky-100"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-info/40 bg-info/10 p-3 text-xs text-info"
               >
                 <div>
                   <span className="font-bold">Testing alternative: </span>
                   <span className="font-mono font-bold">{exploreMove.san}</span>
-                  <span className="ml-2 text-sky-200">
+                  <span className="ml-2 text-info">
                     {exploreMove.evaluating
                       ? "(evaluating with Stockfish...)"
                       : exploreMove.evalScore
@@ -936,7 +953,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                     exploreSessionRef.current += 1;
                     setExploreMove(null);
                   }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/20 px-3 font-semibold text-white"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-info/40 bg-info/20 px-3 font-semibold text-ink"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Back to Game Line</span>
@@ -945,10 +962,10 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
             ) : currentMove && currentAnalyzed ? (
               <div
                 data-testid="review-move-summary"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 p-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-xs"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-mono font-bold text-ink">
                     {currentMove.moveNumber}
                     {currentMove.color === "w" ? "." : "..."} {currentMove.san}
                   </span>
@@ -960,7 +977,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                     {BADGE_STYLE[currentAnalyzed.classification].symbol}{" "}
                     {BADGE_STYLE[currentAnalyzed.classification].label}
                   </span>
-                  <span className="font-mono text-slate-400">
+                  <span className="font-mono text-ink-3">
                     {formatEvalScore(currentAnalyzed.evalBefore)} →{" "}
                     {formatEvalScore(currentAnalyzed.evalAfter)}
                   </span>
@@ -977,7 +994,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                         setShowBestArrow(true);
                         jumpToPly(activePly - 1);
                       }}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent/40 bg-accent/15 px-3 text-xs font-semibold text-accent hover:bg-accent/25"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Preview Best ({currentBestSan})</span>
@@ -997,8 +1014,8 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
             )}
 
             {/* Interactive Move List */}
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
-              <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <section className="rounded-xl border border-line bg-surface p-3">
+              <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-3">
                 <span>Move List</span>
                 <span>Tap any move to inspect</span>
               </div>
@@ -1015,14 +1032,14 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                       type="button"
                       data-testid={`move-list-ply-${m.ply}`}
                       onClick={() => jumpToPly(m.ply)}
-                      className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 font-mono text-xs transition ${
+                      className={`inline-flex min-h-11 items-center gap-1 rounded-md border px-2.5 font-mono text-xs transition ${
                         isActive
-                          ? "border-emerald-400 bg-emerald-500/20 font-bold text-white"
-                          : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600"
+                          ? "border-accent bg-accent/20 font-bold text-ink"
+                          : "border-line bg-transparent text-ink-2 hover:border-line-strong"
                       }`}
                     >
                       {m.color === "w" && (
-                        <span className="text-slate-500">{m.moveNumber}.</span>
+                        <span className="text-ink-3">{m.moveNumber}.</span>
                       )}
                       <span>{m.san}</span>
                       {badge &&
@@ -1049,19 +1066,14 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
             {/* Coach Report Card */}
             <section
               data-testid="coach-report-card"
-              className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4"
+              className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-emerald-300">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <h2 className="text-sm font-bold text-white">
-                    Coach Report Card
-                  </h2>
-                </div>
+                <h2 className="text-xl text-ink">Report card</h2>
                 <Link
                   href={rematchHref}
                   data-testid="review-rematch-link"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3.5 text-xs font-semibold text-on-accent hover:bg-accent-strong"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Rematch</span>
@@ -1070,40 +1082,40 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
 
               {/* Accuracy & Blunder Count Grid */}
               {playerStats ? (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-2.5">
-                    <p className="text-[11px] text-slate-400">Your Accuracy</p>
+                <div className="grid grid-cols-2 border-y border-line sm:grid-cols-4 lg:grid-cols-2 [&>div]:py-3 [&>div:nth-child(even)]:border-l [&>div:nth-child(even)]:border-line [&>div:nth-child(even)]:pl-4 lg:[&>div:nth-child(n+3)]:border-t">
+                  <div>
+                    <p className="text-xs text-ink-3">Your accuracy</p>
                     <p
                       data-testid="review-player-accuracy"
-                      className="mt-0.5 text-lg font-extrabold text-emerald-300"
+                      className="tabular mt-1 font-serif text-2xl font-semibold leading-none text-accent"
                     >
                       {Math.round(playerStats.accuracy)}%
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-2.5">
-                    <p className="text-[11px] text-slate-400">Avg CP Loss</p>
-                    <p className="mt-0.5 text-lg font-extrabold text-slate-100">
+                  <div>
+                    <p className="text-xs text-ink-3">Avg. centipawn loss</p>
+                    <p className="tabular mt-1 font-serif text-2xl font-semibold leading-none text-ink">
                       {Math.round(playerStats.acpl)}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-2.5">
-                    <p className="text-[11px] text-slate-400">Blunders</p>
+                  <div>
+                    <p className="text-xs text-ink-3">Blunders</p>
                     <p
                       data-testid="review-blunder-count"
-                      className="mt-0.5 text-lg font-extrabold text-rose-400"
+                      className="tabular mt-1 font-serif text-2xl font-semibold leading-none text-danger"
                     >
                       {playerStats.blunders}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-2.5">
-                    <p className="text-[11px] text-slate-400">Mistakes / ?!</p>
-                    <p className="mt-0.5 text-lg font-extrabold text-amber-300">
+                  <div>
+                    <p className="text-xs text-ink-3">Mistakes / ?!</p>
+                    <p className="tabular mt-1 font-serif text-2xl font-semibold leading-none text-warn">
                       {playerStats.mistakes} / {playerStats.inaccuracies}
                     </p>
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-3">
                   {analyzing
                     ? "Computing accuracy, ACPL, and key turning points..."
                     : "Tap Re-analyze above to generate your full report card."}
@@ -1113,11 +1125,11 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
               {/* Grounded Narrative Report */}
               {report && (
                 <div className="flex flex-col gap-3">
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                    <p className="text-xs font-bold text-emerald-200">
+                  <div className="border-l-2 border-accent pl-3.5">
+                    <p className="font-serif text-base font-semibold text-ink">
                       {report.headline}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                    <p className="mt-1 text-sm leading-relaxed text-ink-2">
                       {report.overallSummary}
                     </p>
                   </div>
@@ -1125,14 +1137,14 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   {/* Strengths & Improvements */}
                   {report.strengths.length > 0 && (
                     <div>
-                      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-300">
+                      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-accent">
                         <CheckCircle2
                           className="h-3.5 w-3.5"
                           aria-hidden="true"
                         />
                         <span>What You Did Well</span>
                       </h3>
-                      <ul className="space-y-1 text-xs text-slate-300">
+                      <ul className="space-y-1 text-xs text-ink-2">
                         {report.strengths.map((s, idx) => (
                           <li key={`str-${idx}`} className="leading-relaxed">
                             • {s}
@@ -1144,11 +1156,11 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
 
                   {report.improvements.length > 0 && (
                     <div data-testid="review-improvements-list">
-                      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-warn">
                         <Target className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Top Suggestions for Improvement</span>
                       </h3>
-                      <ul className="space-y-1 text-xs text-slate-200">
+                      <ul className="space-y-1 text-xs text-ink-2">
                         {report.improvements.map((imp, idx) => (
                           <li key={`imp-${idx}`} className="leading-relaxed">
                             • {imp}
@@ -1164,7 +1176,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                       data-testid="turning-points-list"
                       className="flex flex-col gap-2"
                     >
-                      <h3 className="flex items-center gap-1.5 text-xs font-bold text-rose-300">
+                      <h3 className="flex items-center gap-1.5 text-xs font-semibold text-danger">
                         <AlertTriangle
                           className="h-3.5 w-3.5"
                           aria-hidden="true"
@@ -1174,14 +1186,14 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                       {report.turningPointNotes.map((tp) => (
                         <div
                           key={`tp-${tp.ply}`}
-                          className="flex flex-col gap-1.5 rounded-xl border border-slate-800 bg-slate-950/80 p-2.5 text-xs"
+                          className="flex flex-col gap-1.5 rounded-lg border border-line bg-sunken p-2.5 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <button
                               type="button"
                               data-testid={`turning-point-${tp.ply}`}
                               onClick={() => jumpToPly(tp.ply)}
-                              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 font-mono font-bold text-rose-200 hover:bg-slate-800"
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-surface px-2.5 font-mono font-semibold text-danger hover:bg-sunken"
                             >
                               <span>
                                 Move {tp.moveNumber}: {tp.playedSan}
@@ -1194,7 +1206,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                                   setShowBestArrow(true);
                                   jumpToPly(tp.ply - 1);
                                 }}
-                                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/20"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2.5 text-[11px] font-semibold text-accent hover:bg-accent/20"
                               >
                                 <Lightbulb
                                   className="h-3 w-3"
@@ -1204,7 +1216,7 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                               </button>
                             )}
                           </div>
-                          <p className="leading-relaxed text-slate-300">
+                          <p className="leading-relaxed text-ink-2">
                             {tp.commentary}
                           </p>
                         </div>
@@ -1216,9 +1228,9 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                   {report.recommendedStudy.length > 0 && (
                     <div
                       data-testid="recommended-study-list"
-                      className="flex flex-col gap-2 border-t border-slate-800 pt-3"
+                      className="flex flex-col gap-2 border-t border-line pt-3"
                     >
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                      <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
                         Recommended Next Study
                       </h3>
                       {report.recommendedStudy.map((item) => (
@@ -1226,31 +1238,29 @@ export function GameReviewStudio({ game }: { game: GameReviewRecord }) {
                           key={`${item.kind}-${item.id}`}
                           href={item.href}
                           data-testid={`study-link-${item.kind}`}
-                          className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs transition hover:border-emerald-500/50 hover:bg-slate-900"
+                          className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-line bg-transparent px-3 py-2 text-xs transition hover:border-accent/50 hover:bg-surface"
                         >
                           <div className="flex items-start gap-2">
                             {item.kind === "lesson" ? (
                               <BookOpen
-                                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                                className="mt-0.5 h-4 w-4 shrink-0 text-accent"
                                 aria-hidden="true"
                               />
                             ) : (
                               <Puzzle
-                                className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
+                                className="mt-0.5 h-4 w-4 shrink-0 text-warn"
                                 aria-hidden="true"
                               />
                             )}
                             <div>
-                              <p className="font-bold text-slate-100">
-                                {item.title}
-                              </p>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="font-bold text-ink">{item.title}</p>
+                              <p className="text-[11px] text-ink-3">
                                 {item.reason}
                               </p>
                             </div>
                           </div>
                           <ChevronRight
-                            className="h-4 w-4 shrink-0 text-slate-500"
+                            className="h-4 w-4 shrink-0 text-ink-3"
                             aria-hidden="true"
                           />
                         </Link>

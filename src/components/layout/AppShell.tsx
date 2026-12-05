@@ -1,7 +1,7 @@
 "use client";
 
 import { Show, UserButton } from "@clerk/nextjs";
-import { BookOpen, Compass, Puzzle, Swords, Trophy } from "lucide-react";
+import { Compass, Crown, Puzzle, Swords } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -22,7 +22,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: Swords,
     matchPrefix: "/sparring",
   },
-  { href: "/play", label: "Play", icon: BookOpen, matchPrefix: "/play" },
+  { href: "/play", label: "Play", icon: Crown, matchPrefix: "/play" },
 ];
 
 export interface AppShellProps {
@@ -81,59 +81,69 @@ export function AppShell({
   }, [pathname]);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-[#0b1117] text-slate-100">
-      {/* Compact Sticky Top Header (All form factors; inline nav shown on iPad Landscape & Desktop >= lg) */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b1117]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-3 sm:px-5">
+    <div className="flex min-h-[100dvh] flex-col bg-paper text-ink">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/92 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             href="/"
-            className="flex min-h-11 items-center gap-2.5 rounded-lg px-1 font-semibold tracking-tight text-slate-50"
+            className="flex min-h-11 items-center gap-2 rounded-md text-ink"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-              <Trophy className="h-4 w-4" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="font-serif text-[1.6rem] leading-none text-accent"
+            >
+              &#9822;
             </span>
-            <span className="text-base sm:text-lg">Chess Tutor</span>
+            <span className="font-serif text-lg font-semibold tracking-tight sm:text-xl">
+              Chess Tutor
+            </span>
           </Link>
 
           {/* Inline navigation on iPad Landscape & Desktop (>= lg) */}
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden h-full items-stretch gap-1 lg:flex"
           >
             {NAV_ITEMS.map((item) => {
               const active = isNavActive(pathname, item);
-              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-11 items-center gap-2 rounded-xl px-3.5 text-sm font-medium transition ${
+                  className={`relative flex min-h-11 items-center gap-1.5 px-3.5 text-sm transition-colors ${
                     active
-                      ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40"
-                      : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                      ? "font-semibold text-ink"
+                      : "font-medium text-ink-3 hover:text-ink"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                   {item.href === "/puzzles" && duePuzzlesCount > 0 && (
-                    <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-300">
+                    <span className="tabular rounded-[4px] bg-warn/15 px-1.5 text-[11px] font-semibold leading-5 text-warn">
                       {duePuzzlesCount}
                     </span>
+                  )}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-3.5 -bottom-px h-0.5 rounded-full bg-accent"
+                    />
                   )}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Utility Strip: Elo badge + Auth */}
-          <div className="flex items-center gap-2">
+          {/* Right utility strip: rating + auth */}
+          <div className="flex items-center gap-3">
             <div
-              className="flex min-h-9 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/90 px-3 text-xs font-semibold text-emerald-300"
+              className="flex items-baseline gap-1.5"
               aria-label={`Estimated rating ${estimatedElo}`}
             >
-              <span className="text-slate-400">Elo</span>
-              <span>{estimatedElo}</span>
+              <span className="tabular font-serif text-lg font-semibold text-ink">
+                {estimatedElo}
+              </span>
+              <span className="eyebrow !tracking-[0.08em]">Elo</span>
             </div>
 
             {clerkEnabled ? (
@@ -144,33 +154,33 @@ export function AppShell({
                 <Show when="signed-out">
                   <Link
                     href="/sign-in"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md bg-ink px-4 text-sm font-semibold text-paper transition hover:opacity-90"
                   >
-                    Sign In
+                    Sign in
                   </Link>
                 </Show>
               </>
             ) : (
-              <span className="hidden rounded-full border border-slate-700/80 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-400 sm:inline-flex">
-                Local Study
+              <span className="hidden border-l border-line pl-3 text-xs text-ink-3 sm:inline">
+                Local study
               </span>
             )}
           </div>
         </div>
       </header>
 
-      {/* Main Content Area (extra bottom padding on Phone & iPad Portrait to clear bottom tab bar) */}
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-3 pt-3 pb-24 sm:px-5 sm:pt-4 lg:pb-8">
+      {/* Main content (extra bottom padding below lg clears the tab bar) */}
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:pb-12">
         {children}
       </main>
 
-      {/* Thumb-Reachable Bottom Tab Bar for Phone Portrait & iPad Portrait (< lg) */}
+      {/* Thumb-reachable bottom tab bar for phone & iPad portrait (< lg) */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800/90 bg-[#0b1117]/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur-md lg:hidden"
         style={{ paddingBottom: "var(--safe-bottom)" }}
       >
-        <ul className="mx-auto grid max-w-2xl grid-cols-4 px-1 py-1">
+        <ul className="mx-auto grid max-w-2xl grid-cols-4 px-2">
           {NAV_ITEMS.map((item) => {
             const active = isNavActive(pathname, item);
             const Icon = item.icon;
@@ -179,22 +189,26 @@ export function AppShell({
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition ${
+                  className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-2 text-[11px] transition-colors ${
                     active
-                      ? "bg-emerald-500/12 text-emerald-300"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "font-semibold text-ink"
+                      : "font-medium text-ink-3 hover:text-ink-2"
                   }`}
                 >
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0.5 h-1 w-8 rounded-full bg-emerald-400"
+                      className="absolute top-0 h-0.5 w-10 rounded-full bg-accent"
                     />
                   )}
                   <span className="relative">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                    <Icon
+                      className={`h-5 w-5 ${active ? "text-accent" : ""}`}
+                      strokeWidth={active ? 2.1 : 1.6}
+                      aria-hidden="true"
+                    />
                     {item.href === "/puzzles" && duePuzzlesCount > 0 && (
-                      <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-slate-950">
+                      <span className="tabular absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-warn px-1 text-[10px] font-bold text-on-accent">
                         {duePuzzlesCount > 99 ? "99+" : duePuzzlesCount}
                       </span>
                     )}

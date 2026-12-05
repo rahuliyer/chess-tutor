@@ -1,28 +1,145 @@
 @import "tailwindcss";
 
+/*
+ * Chess Tutor design tokens — "editorial / classic".
+ * Warm paper + ink in light mode, walnut + cream in dark mode.
+ * Components use only these semantic names (bg-paper, text-ink-2, border-line,
+ * bg-accent, text-danger …) so both themes stay in step.
+ */
+
 :root {
-  --surface-0: #0b1117;
-  --surface-1: #111923;
-  --surface-2: #182330;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --accent: #10b981;
-  --accent-strong: #059669;
+  color-scheme: light dark;
+
+  --paper: #f6f1e7;
+  --surface: #fdfaf4;
+  --sunken: #efe8da;
+  --muted: #e6dccb;
+  --line: #e0d6c4;
+  --line-strong: #cbbda5;
+
+  --ink: #1d1a16;
+  --ink-2: #48413a;
+  --ink-3: #776d61;
+  --ink-4: #a2978a;
+
+  --accent: #2e5e48;
+  --accent-strong: #234a38;
+  --on-accent: #fbf8f1;
+
+  --warn: #9a6612;
+  --danger: #a83a2c;
+  --info: #35577f;
+
+  /* Move classification (review, sparring) */
+  --q-best: #2e7d5b;
+  --q-excellent: #4f8a3a;
+  --q-good: #3d6c9e;
+  --q-inaccuracy: #b98a14;
+  --q-mistake: #c4621d;
+  --q-blunder: #b33a2e;
+
+  --eval-white: #f3eee4;
+  --eval-black: #2a251f;
+
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --card-shadow: 0 1px 0 rgb(60 45 25 / 0.04), 0 1px 3px rgb(60 45 25 / 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16130f;
+    --surface: #1e1a15;
+    --sunken: #12100c;
+    --muted: #2a251e;
+    --line: #322b23;
+    --line-strong: #4a4035;
+
+    --ink: #efe8db;
+    --ink-2: #cdc3b3;
+    --ink-3: #9a8f80;
+    --ink-4: #6d6458;
+
+    --accent: #86bba0;
+    --accent-strong: #a3d0b8;
+    --on-accent: #10140f;
+
+    --warn: #dcae5c;
+    --danger: #e2806f;
+    --info: #8fb2d9;
+
+    --q-best: #6fc39b;
+    --q-excellent: #9cc36f;
+    --q-good: #82aede;
+    --q-inaccuracy: #e1bb4d;
+    --q-mistake: #e9915a;
+    --q-blunder: #ec7262;
+
+    --card-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  --font-serif:
+    "Source Serif 4 Variable", "Iowan Old Style", "Palatino Linotype", Palatino,
+    Georgia, serif;
+  --font-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Helvetica Neue", Arial, sans-serif;
+
+  --shadow-card: var(--card-shadow);
 }
 
 html,
 body {
-  background-color: var(--surface-0);
-  color: var(--text-primary);
+  background-color: var(--paper);
+  color: var(--ink);
   min-block-size: 100dvh;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "kern", "liga";
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-weight: 600;
+}
+
+h2,
+h3 {
+  font-weight: 600;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 25%, transparent);
 }
 
 *:focus-visible {
-  outline: 2px solid #34d399;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -38,8 +155,29 @@ body {
 }
 
 .heading-fluid {
-  font-size: clamp(1.375rem, 1.1rem + 1.4vw, 2.25rem);
-  line-height: 1.2;
+  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem);
+  line-height: 1.12;
+}
+
+/* Small caps label used for section eyebrows */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* Prose in lessons and coach replies reads better in the book face */
+.prose-serif {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .board-touch-lock {

@@ -10,7 +10,6 @@ import {
   HelpCircle,
   Lightbulb,
   RotateCcw,
-  Sparkles,
   Trophy,
 } from "lucide-react";
 import Link from "next/link";
@@ -51,7 +50,7 @@ export function LessonStudio({
 }: LessonStudioProps) {
   const initialIndex = Math.min(
     lesson.currentStepIndex,
-    Math.max(0, lesson.steps.length - 1)
+    Math.max(0, lesson.steps.length - 1),
   );
 
   const [stepIndex, setStepIndex] = useState(initialIndex);
@@ -67,7 +66,7 @@ export function LessonStudio({
     return initial;
   });
   const [lessonCompleted, setLessonCompleted] = useState(
-    lesson.status === "completed"
+    lesson.status === "completed",
   );
   const [boardFen, setBoardFen] = useState(lesson.steps[initialIndex].fen);
   const [lastMove, setLastMove] = useState<[Key, Key] | undefined>(undefined);
@@ -77,14 +76,13 @@ export function LessonStudio({
   } | null>(null);
   const [showHintArrow, setShowHintArrow] = useState(false);
   const [selectedQuizIndex, setSelectedQuizIndex] = useState<number | null>(
-    null
+    null,
   );
   const [boardResetNonce, setBoardResetNonce] = useState(0);
   const [saving, setSaving] = useState(false);
 
   const step: LessonStep = lesson.steps[stepIndex];
-  const isStepSolved =
-    step.type === "explain" || completedSteps.has(stepIndex);
+  const isStepSolved = step.type === "explain" || completedSteps.has(stepIndex);
   const isLastStep = stepIndex === lesson.steps.length - 1;
 
   const maxUnlockedStep = useMemo(() => {
@@ -100,8 +98,10 @@ export function LessonStudio({
 
   const areAllRequiredStepsSolved = useCallback(
     (solvedSet: Set<number>) =>
-      lesson.steps.every((s, idx) => s.type === "explain" || solvedSet.has(idx)),
-    [lesson.steps]
+      lesson.steps.every(
+        (s, idx) => s.type === "explain" || solvedSet.has(idx),
+      ),
+    [lesson.steps],
   );
 
   const persistProgress = useCallback(
@@ -121,7 +121,7 @@ export function LessonStudio({
         setSaving(false);
       }
     },
-    [lesson.id]
+    [lesson.id],
   );
 
   const goToStep = useCallback(
@@ -129,7 +129,7 @@ export function LessonStudio({
       const ceiling = overrideMaxUnlocked ?? maxUnlockedStep;
       const clamped = Math.max(
         0,
-        Math.min(targetIdx, ceiling, lesson.steps.length - 1)
+        Math.min(targetIdx, ceiling, lesson.steps.length - 1),
       );
       setStepIndex(clamped);
       setBoardFen(lesson.steps[clamped].fen);
@@ -138,7 +138,7 @@ export function LessonStudio({
       setShowHintArrow(false);
       setSelectedQuizIndex(null);
     },
-    [lesson.steps, maxUnlockedStep]
+    [lesson.steps, maxUnlockedStep],
   );
 
   const handleBoardMove = useCallback(
@@ -148,7 +148,9 @@ export function LessonStudio({
 
       const expected = step.expectedMoves ?? [];
       const normalizedUci = move.uci.toLowerCase();
-      const matched = expected.some((exp) => exp.toLowerCase() === normalizedUci);
+      const matched = expected.some(
+        (exp) => exp.toLowerCase() === normalizedUci,
+      );
 
       if (matched) {
         setBoardFen(move.fen);
@@ -171,7 +173,7 @@ export function LessonStudio({
         }
         void persistProgress(
           isLastStep ? stepIndex : stepIndex + 1,
-          doneLesson
+          doneLesson,
         );
       } else {
         setFeedback({
@@ -193,7 +195,7 @@ export function LessonStudio({
       persistProgress,
       step,
       stepIndex,
-    ]
+    ],
   );
 
   const handleQuizSelect = useCallback(
@@ -215,7 +217,7 @@ export function LessonStudio({
         }
         void persistProgress(
           isLastStep ? stepIndex : stepIndex + 1,
-          doneLesson
+          doneLesson,
         );
       } else {
         setFeedback({
@@ -231,7 +233,7 @@ export function LessonStudio({
       persistProgress,
       step,
       stepIndex,
-    ]
+    ],
   );
 
   const handleContinue = useCallback(() => {
@@ -309,17 +311,19 @@ export function LessonStudio({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/levels/${level.slug}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/90 px-3 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-3 transition hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Level {level.orderIndex}</span>
         </Link>
 
-        <div className="flex items-center gap-2 text-xs">
-          <span className="font-semibold text-slate-200">{lesson.title}</span>
+        <div className="flex items-baseline gap-3">
+          <span className="font-serif text-base font-semibold text-ink">
+            {lesson.title}
+          </span>
           <span
             data-testid="lesson-step-counter"
-            className="rounded-full bg-slate-800 px-2.5 py-1 font-semibold text-emerald-300"
+            className="tabular text-xs text-ink-3"
           >
             Step {stepIndex + 1} / {lesson.steps.length}
           </span>
@@ -343,12 +347,12 @@ export function LessonStudio({
               className="group flex min-h-11 min-w-11 flex-1 items-center py-4 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span
-                className={`block h-2.5 w-full rounded-full transition ${
+                className={`block w-full rounded-full transition-all ${
                   active
-                    ? "bg-emerald-400"
+                    ? "h-1 bg-ink"
                     : solved
-                      ? "bg-emerald-700/80 group-hover:bg-emerald-600"
-                      : "bg-slate-800 group-hover:bg-slate-700"
+                      ? "h-1 bg-accent group-hover:bg-accent-strong"
+                      : "h-px bg-line-strong group-hover:bg-ink-4"
                 }`}
               />
             </button>
@@ -375,234 +379,233 @@ export function LessonStudio({
 
         {/* Right/Bottom: Step Card & Above-the-Fold Touch Controls */}
         <div className="flex flex-col gap-3">
-        <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/90 p-3.5 sm:gap-3 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                {step.type === "explain" && "Concept"}
-                {step.type === "play_move" && "Guided Move"}
-                {step.type === "find_best" && "Find the Best Move"}
-                {step.type === "quiz" && "Quick Check"}
-              </span>
-
-              {completedSteps.has(stepIndex) && (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  Solved
+          <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="eyebrow !text-accent">
+                  {step.type === "explain" && "Concept"}
+                  {step.type === "play_move" && "Guided move"}
+                  {step.type === "find_best" && "Find the best move"}
+                  {step.type === "quiz" && "Quick check"}
                 </span>
-              )}
-            </div>
-          </div>
 
-          <h1 className="text-base font-bold leading-snug text-white sm:text-xl">
-            {step.title}
-          </h1>
-
-          {/* Primary Action Bar placed above longer text so board + CTA remain above the fold on 390x844 phones */}
-          <div
-            data-testid="lesson-primary-controls"
-            className="flex flex-wrap items-center gap-2"
-          >
-            {stepIndex > 0 && (
-              <button
-                type="button"
-                onClick={() => goToStep(stepIndex - 1)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-slate-700 bg-slate-800/80 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Prev</span>
-              </button>
-            )}
-
-            {(step.type === "play_move" || step.type === "find_best") &&
-              !completedSteps.has(stepIndex) && (
-                <>
-                  <button
-                    type="button"
-                    data-testid="lesson-hint-button"
-                    onClick={handleShowHint}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
-                  >
-                    <Lightbulb className="h-4 w-4" aria-hidden="true" />
-                    <span>Show Hint</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBoardFen(step.fen);
-                      setLastMove(undefined);
-                      setFeedback(null);
-                      setBoardResetNonce((n) => n + 1);
-                    }}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 text-xs font-semibold text-slate-300 hover:bg-slate-700"
-                  >
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    <span>Reset</span>
-                  </button>
-                </>
-              )}
-
-            {isStepSolved && !isLastStep && (
-              <button
-                type="button"
-                data-testid="lesson-next-step"
-                disabled={saving}
-                onClick={handleContinue}
-                className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 active:scale-[0.98]"
-              >
-                <span>Next Step</span>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-
-            {isStepSolved && isLastStep && !lessonCompleted && (
-              <button
-                type="button"
-                data-testid="lesson-complete-button"
-                disabled={saving}
-                onClick={handleContinue}
-                className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
-              >
-                <Trophy className="h-4 w-4" aria-hidden="true" />
-                <span>Complete Lesson</span>
-              </button>
-            )}
-          </div>
-
-          <p className="text-sm leading-relaxed text-slate-200">
-            {step.instruction}
-          </p>
-
-          {/* Quiz Options */}
-          {step.type === "quiz" && step.quizOptions && (
-            <div className="flex flex-col gap-2 pt-1">
-              {step.quizOptions.map((opt, idx) => {
-                const isSelected = selectedQuizIndex === idx;
-                const isCorrect = idx === step.correctOptionIndex;
-                const solvedQuiz = completedSteps.has(stepIndex);
-
-                let style =
-                  "border-slate-700 bg-slate-950/70 text-slate-200 hover:border-emerald-500/50";
-                if (solvedQuiz && isCorrect) {
-                  style =
-                    "border-emerald-500 bg-emerald-500/15 text-emerald-200";
-                } else if (isSelected && !isCorrect) {
-                  style = "border-rose-500/70 bg-rose-500/15 text-rose-200";
-                }
-
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    data-testid={`quiz-option-${idx}`}
-                    onClick={() => handleQuizSelect(idx)}
-                    className={`min-h-12 w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition ${style}`}
-                  >
-                    {opt}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Feedback Banner */}
-          {feedback && (
-            <div
-              role="status"
-              data-testid="lesson-feedback"
-              className={`rounded-xl border p-3 text-sm ${
-                feedback.kind === "success"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-                  : feedback.kind === "error"
-                    ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                    : "border-amber-500/40 bg-amber-500/10 text-amber-200"
-              }`}
-            >
-              {feedback.text}
-            </div>
-          )}
-
-          {/* Key Takeaway (shown for explain steps or after solving) */}
-          {(step.type === "explain" || completedSteps.has(stepIndex)) && (
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-300">
-              <div className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-300">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Coach Takeaway</span>
-              </div>
-              {step.explanation}
-            </div>
-          )}
-
-          {/* Lesson Complete Card */}
-          {lessonCompleted && isLastStep && (
-            <div
-              data-testid="lesson-completed-banner"
-              className="mt-1 flex flex-col gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4"
-            >
-              <div className="flex items-center gap-2 text-emerald-300">
-                <Trophy className="h-5 w-5" aria-hidden="true" />
-                <span className="text-sm font-bold">Lesson Complete!</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {nextLessonSlug ? (
-                  <Link
-                    href={`/levels/${level.slug}/lessons/${nextLessonSlug}`}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400"
-                  >
-                    <span>Next Lesson</span>
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <Link
-                    href={`/levels/${level.slug}/puzzles`}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-slate-950 hover:bg-emerald-400"
-                  >
-                    <span>Practice Level Puzzles</span>
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
+                {completedSteps.has(stepIndex) && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Solved
+                  </span>
                 )}
+              </div>
+            </div>
 
-                <Link
-                  href={`/levels/${level.slug}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+            <h1 className="text-xl leading-snug text-ink sm:text-[1.6rem]">
+              {step.title}
+            </h1>
+
+            {/* Primary Action Bar placed above longer text so board + CTA remain above the fold on 390x844 phones */}
+            <div
+              data-testid="lesson-primary-controls"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {stepIndex > 0 && (
+                <button
+                  type="button"
+                  onClick={() => goToStep(stepIndex - 1)}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line-strong bg-transparent px-3 text-xs font-semibold text-ink-2 hover:bg-sunken"
                 >
-                  <span>Back to Level Hub</span>
-                </Link>
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  <span>Prev</span>
+                </button>
+              )}
 
-                {prevLessonSlug && (
-                  <Link
-                    href={`/levels/${level.slug}/lessons/${prevLessonSlug}`}
-                    className="hidden"
-                  >
-                    Previous
-                  </Link>
+              {(step.type === "play_move" || step.type === "find_best") &&
+                !completedSteps.has(stepIndex) && (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="lesson-hint-button"
+                      onClick={handleShowHint}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-warn/40 bg-warn/10 px-3.5 text-xs font-semibold text-warn hover:bg-warn/20"
+                    >
+                      <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                      <span>Hint</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBoardFen(step.fen);
+                        setLastMove(undefined);
+                        setFeedback(null);
+                        setBoardResetNonce((n) => n + 1);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-transparent px-3 text-xs font-semibold text-ink-2 hover:bg-sunken"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      <span>Reset</span>
+                    </button>
+                  </>
                 )}
-              </div>
+
+              {isStepSolved && !isLastStep && (
+                <button
+                  type="button"
+                  data-testid="lesson-next-step"
+                  disabled={saving}
+                  onClick={handleContinue}
+                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent transition hover:bg-accent-strong active:scale-[0.98]"
+                >
+                  <span>Next step</span>
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+
+              {isStepSolved && isLastStep && !lessonCompleted && (
+                <button
+                  type="button"
+                  data-testid="lesson-complete-button"
+                  disabled={saving}
+                  onClick={handleContinue}
+                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent transition hover:bg-accent-strong"
+                >
+                  <Trophy className="h-4 w-4" aria-hidden="true" />
+                  <span>Complete lesson</span>
+                </button>
+              )}
             </div>
-          )}
 
-          {!isStepSolved && (
-            <p className="flex items-center gap-1.5 text-xs text-slate-400">
-              <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {step.type === "quiz"
-                  ? "Select the correct answer above to advance."
-                  : "Tap or drag the piece on the board to complete this step."}
-              </span>
-            </p>
-          )}
-        </section>
+            <p className="prose-serif text-ink-2">{step.instruction}</p>
 
-        <CoachPanel
-          key={`${lesson.id}-${step.id}`}
-          fen={boardFen}
-          levelId={level.id}
-          contextType="lesson"
-          contextId={`${lesson.id}-${step.id}`}
-          bestMoveUci={step.expectedMoves?.[0] ?? null}
-          compact={true}
-        />
+            {/* Quiz Options */}
+            {step.type === "quiz" && step.quizOptions && (
+              <div className="flex flex-col gap-2 pt-1">
+                {step.quizOptions.map((opt, idx) => {
+                  const isSelected = selectedQuizIndex === idx;
+                  const isCorrect = idx === step.correctOptionIndex;
+                  const solvedQuiz = completedSteps.has(stepIndex);
+
+                  let style =
+                    "border-line-strong bg-transparent text-ink-2 hover:border-accent/60";
+                  if (solvedQuiz && isCorrect) {
+                    style = "border-accent bg-accent/15 text-accent";
+                  } else if (isSelected && !isCorrect) {
+                    style = "border-danger/70 bg-danger/15 text-danger";
+                  }
+
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      data-testid={`quiz-option-${idx}`}
+                      onClick={() => handleQuizSelect(idx)}
+                      className={`min-h-12 w-full rounded-md border px-3.5 py-2.5 text-left text-sm font-medium transition ${style}`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Feedback Banner */}
+            {feedback && (
+              <div
+                role="status"
+                data-testid="lesson-feedback"
+                className={`rounded-lg border p-3 text-sm ${
+                  feedback.kind === "success"
+                    ? "border-accent/40 bg-accent/10 text-accent"
+                    : feedback.kind === "error"
+                      ? "border-danger/40 bg-danger/10 text-danger"
+                      : "border-warn/40 bg-warn/10 text-warn"
+                }`}
+              >
+                {feedback.text}
+              </div>
+            )}
+
+            {/* Key Takeaway (shown for explain steps or after solving) */}
+            {(step.type === "explain" || completedSteps.has(stepIndex)) && (
+              <div className="border-l-2 border-accent bg-accent/[0.06] py-3 pr-3 pl-4 text-sm leading-relaxed text-ink-2">
+                <p className="eyebrow mb-1 !text-accent">Takeaway</p>
+                {step.explanation}
+              </div>
+            )}
+
+            {/* Lesson Complete Card */}
+            {lessonCompleted && isLastStep && (
+              <div
+                data-testid="lesson-completed-banner"
+                className="mt-1 flex flex-col gap-3 rounded-lg border border-accent/40 bg-accent/10 p-4"
+              >
+                <div className="flex items-center gap-2 text-accent">
+                  <Trophy className="h-5 w-5" aria-hidden="true" />
+                  <span className="font-serif text-lg font-semibold">
+                    Lesson complete
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {nextLessonSlug ? (
+                    <Link
+                      href={`/levels/${level.slug}/lessons/${nextLessonSlug}`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+                    >
+                      <span>Next lesson</span>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/levels/${level.slug}/puzzles`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-strong"
+                    >
+                      <span>Practice level puzzles</span>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  )}
+
+                  <Link
+                    href={`/levels/${level.slug}`}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink-2 hover:bg-sunken"
+                  >
+                    <span>Back to level</span>
+                  </Link>
+
+                  {prevLessonSlug && (
+                    <Link
+                      href={`/levels/${level.slug}/lessons/${prevLessonSlug}`}
+                      className="hidden"
+                    >
+                      Previous
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!isStepSolved && (
+              <p className="flex items-center gap-1.5 text-xs text-ink-3">
+                <HelpCircle
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  {step.type === "quiz"
+                    ? "Select the correct answer above to advance."
+                    : "Tap or drag the piece on the board to complete this step."}
+                </span>
+              </p>
+            )}
+          </section>
+
+          <CoachPanel
+            key={`${lesson.id}-${step.id}`}
+            fen={boardFen}
+            levelId={level.id}
+            contextType="lesson"
+            contextId={`${lesson.id}-${step.id}`}
+            bestMoveUci={step.expectedMoves?.[0] ?? null}
+            compact={true}
+          />
         </div>
       </div>
     </div>

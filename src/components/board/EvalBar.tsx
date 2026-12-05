@@ -29,30 +29,34 @@ export function EvalBar({
       <div
         data-testid="eval-bar-vertical"
         aria-label={`Engine evaluation ${label}`}
-        className="relative flex h-full w-7 shrink-0 flex-col overflow-hidden rounded-lg border border-slate-700/80 bg-slate-900"
+        className="relative flex h-full w-7 shrink-0 flex-col overflow-hidden rounded-md border border-line-strong bg-[var(--eval-black)]"
       >
         <div
           className="w-full transition-all duration-300"
           style={{
             height: `${100 - bottomPct}%`,
-            backgroundColor: flipped ? "#f1f5f9" : "#1e293b",
+            backgroundColor: flipped
+              ? "var(--eval-white)"
+              : "var(--eval-black)",
           }}
         />
         <div
           className="w-full flex-1 transition-all duration-300"
           style={{
-            backgroundColor: flipped ? "#1e293b" : "#f1f5f9",
+            backgroundColor: flipped
+              ? "var(--eval-black)"
+              : "var(--eval-white)",
           }}
         />
         <span
-          className={`pointer-events-none absolute inset-x-0 text-center text-[10px] font-bold ${
+          className={`pointer-events-none absolute inset-x-0 text-center text-[10px] font-semibold tabular ${
             whiteAhead
               ? flipped
-                ? "top-1.5 text-slate-950"
-                : "bottom-1.5 text-slate-950"
+                ? "top-1.5 text-[var(--eval-black)]"
+                : "bottom-1.5 text-[var(--eval-black)]"
               : flipped
-                ? "bottom-1.5 text-slate-100"
-                : "top-1.5 text-slate-100"
+                ? "bottom-1.5 text-[var(--eval-white)]"
+                : "top-1.5 text-[var(--eval-white)]"
           }`}
         >
           {label}
@@ -65,16 +69,18 @@ export function EvalBar({
     <div
       data-testid="eval-bar-horizontal"
       aria-label={`Engine evaluation ${label}`}
-      className="relative flex h-6 w-full overflow-hidden rounded-lg border border-slate-700/80 bg-slate-800"
+      className="relative flex h-6 w-full overflow-hidden rounded-md border border-line-strong bg-[var(--eval-black)]"
     >
       <div
-        className="h-full bg-slate-100 transition-all duration-300"
+        className="h-full bg-[var(--eval-white)] transition-all duration-300"
         style={{ width: `${whitePct}%` }}
       />
-      <div className="h-full flex-1 bg-slate-800" />
+      <div className="h-full flex-1 bg-[var(--eval-black)]" />
       <span
-        className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-[11px] font-bold ${
-          whiteAhead ? "left-0 text-slate-950" : "right-0 text-slate-100"
+        className={`pointer-events-none absolute inset-y-0 flex items-center px-2 text-[11px] font-semibold tabular ${
+          whiteAhead
+            ? "left-0 text-[var(--eval-black)]"
+            : "right-0 text-[var(--eval-white)]"
         }`}
       >
         {label}
